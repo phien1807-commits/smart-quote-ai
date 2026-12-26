@@ -33,16 +33,6 @@ import { CostingWorkspace } from "./CostingWorkspace";
 import { LocalDataPanel } from "./LocalDataPanel";
 import { QuoteExportPanel } from "./QuoteExportPanel";
 import { GlacierHeader } from "./GlacierHeader";
-import SummitHero, { defaultLabels as summitDefaultLabels, type SummitHeroLabels } from "./SummitHero";
-
-const VI_SUMMIT_LABELS: SummitHeroLabels = {
-  word: "Vươn tới đỉnh cao",
-  tag: "SMARTQUOTE AI　/　HƯỚNG DẪN",
-  where: "App hỗ trợ báo giá bằng những tiền tệ nào?",
-  bring: "Dữ liệu giá vốn nội bộ có bị lộ ra báo giá không?",
-  meet: "Hỗ trợ đầy đủ VND, USD và CNY. Bấm biểu tượng bánh răng trên thanh Header để đổi tiền tệ báo giá và tỷ giá quy đổi.",
-  gear: "Không. File Word (.docx) gửi khách được cách ly hoàn toàn, chỉ xuất giá bán cuối cùng, không chứa giá vốn hay biên lợi nhuận.",
-};
 
 const INITIAL_COST_ITEMS: CostItem[] = [
   {
@@ -140,7 +130,6 @@ export function SmartQuoteApp() {
   const [history, setHistory] = useState<SavedQuoteRecord[]>([]);
   const [storedTemplate, setStoredTemplate] =
     useState<StoredDocxTemplate | null>(null);
-  const [summitLang, setSummitLang] = useState<"ko" | "vi">("ko");
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -317,26 +306,9 @@ export function SmartQuoteApp() {
           <span>
             1 USD = <strong className="font-mono text-slate-700">{settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫</strong> • 1 CNY = <strong className="font-mono text-slate-700">{settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫</strong>
           </span>
-          <div className="flex items-center gap-2">
-            <span>
-              Tiền tệ báo giá: <strong className="font-mono text-slate-800">{settings.quoteCurrency}</strong> • Ngôn ngữ: <strong className="text-slate-800">{settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => setSummitLang((l) => (l === "ko" ? "vi" : "ko"))}
-              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-blue-300 hover:text-blue-700"
-            >
-              FAQ: {summitLang === "ko" ? "KO" : "VI"}
-            </button>
-          </div>
-        </div>
-
-        {/* Summit Hero Layered Alpine FAQ (hidden when printing A4) */}
-        <div className="mx-auto aspect-[3/2] max-h-[380px] w-full max-w-[900px] min-h-[220px] overflow-hidden rounded-2xl border border-slate-200 shadow-md print:hidden">
-          <SummitHero
-            lang={summitLang}
-            labels={summitLang === "ko" ? summitDefaultLabels : VI_SUMMIT_LABELS}
-          />
+          <span>
+            Tiền tệ báo giá: <strong className="font-mono text-slate-800">{settings.quoteCurrency}</strong> • Ngôn ngữ: <strong className="text-slate-800">{settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}</strong>
+          </span>
         </div>
 
         <div id="ai-extractor" className="scroll-mt-20 print:hidden">
