@@ -1,0 +1,231 @@
+import type {
+  AppSettings,
+  MasterCostRecord,
+  SavedQuoteRecord,
+  StoredDocxTemplate,
+} from "@/types";
+
+const SETTINGS_KEY = "smartquote_ai_settings_v1";
+const MASTER_COSTS_KEY = "smartquote_ai_master_costs_v1";
+const QUOTE_HISTORY_KEY = "smartquote_ai_history_v1";
+
+const IDB_NAME = "SmartQuoteAI_DB";
+const IDB_VERSION = 1;
+const TEMPLATE_STORE = "docx_templates";
+const ACTIVE_TEMPLATE_ID = "company_active_template";
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  apiKey: "",
+  defaultModel: "gemini-2.5-flash",
+  exchangeRates: {
+    USD: 25450,
+    CNY: 3520,
+  },
+  quoteCurrency: "VND",
+  language: "vi",
+};
+
+export const DEFAULT_MASTER_COSTS: MasterCostRecord[] = [
+  {
+    id: "mc_1",
+    name: "Hạt nhựa PP nguyên sinh",
+    category: "raw_material",
+    unit: "kg",
+    unit_price: 34500,
+    currency: "VND",
+    wastage_percent: 3,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "mc_2",
+    name: "Màng bọc PE / Túi OPP đóng gói",
+    category: "raw_material",
+    unit: "cái",
+    unit_price: 1200,
+    currency: "VND",
+    wastage_percent: 2,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "mc_3",
+    name: "Gia công ép khuôn & in ấn logo",
+    category: "processing",
+    unit: "cái",
+    unit_price: 6800,
+    currency: "VND",
+    wastage_percent: 0,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "mc_4",
+    name: "Cước vận chuyển nội địa (Xe tải 2.5T)",
+    category: "shipping",
+    unit: "chuyến",
+    unit_price: 2500000,
+    currency: "VND",
+    wastage_percent: 0,
+    shipping_mode: "per_batch",
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "mc_5",
+    name: "Cước vận chuyển Trung - Việt (Line TMĐT)",
+    category: "shipping",
+    unit: "kg",
+    unit_price: 8.5,
+    currency: "CNY",
+    wastage_percent: 0,
+    shipping_mode: "per_unit",
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "mc_6",
+    name: "Phí lưu kho & bốc xếp bảo quản",
+    category: "warehousing",
+    unit: "ngày",
+    unit_price: 150000,
+    currency: "VND",
+    wastage_percent: 0,
+    warehousing_mode: "duration",
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+export function loadSettings(): AppSettings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      exchangeRates: {
+        ...DEFAULT_SETTINGS.exchangeRates,
+        ...(parsed.exchangeRates ?? {}),
+      },
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: AppSettings): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadMasterCosts(): MasterCostRecord[] {
+  if (typeof window === "undefined") return DEFAULT_MASTER_COSTS;
+  try {
+    const raw = window.localStorage.getItem(MASTER_COSTS_KEY);
+    if (!raw) return DEFAULT_MASTER_COSTS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : DEFAULT_MASTER_COSTS;
+  } catch {
+    return DEFAULT_MASTER_COSTS;
+  }
+}
+
+export function saveMasterCosts(records: MasterCostRecord[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(MASTER_COSTS_KEY, JSON.stringify(records));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadQuoteHistory(): SavedQuoteRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(QUOTE_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveQuoteHistory(records: SavedQuoteRecord[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(QUOTE_HISTORY_KEY, JSON.stringify(records));
+  } catch {
+    // Ignore
+  }
+}
+
+// --- IndexedDB for Company .docx Template ---
+
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !("indexedDB" in window)) {
+      reject(new Error("IndexedDB không khả dụng trên trình duyệt này."));
+      return;
+    }
+    const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(TEMPLATE_STORE)) {
+        db.createObjectStore(TEMPLATE_STORE, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("Không thể mở IndexedDB."));
+  });
+}
+
+export async function saveDocxTemplateToIDB(
+  template: Omit<StoredDocxTemplate, "id">
+): Promise<StoredDocxTemplate> {
+  const db = await openDatabase();
+  const record: StoredDocxTemplate = {
+    ...template,
+    id: ACTIVE_TEMPLATE_ID,
+  };
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(TEMPLATE_STORE, "readwrite");
+    const store = tx.objectStore(TEMPLATE_STORE);
+    const req = store.put(record);
+    req.onsuccess = () => resolve(record);
+    req.onerror = () =>
+      reject(req.error ?? new Error("Lỗi lưu file mẫu .docx vào IndexedDB."));
+  });
+}
+
+export async function loadDocxTemplateFromIDB(): Promise<StoredDocxTemplate | null> {
+  try {
+    const db = await openDatabase();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(TEMPLATE_STORE, "readonly");
+      const store = tx.objectStore(TEMPLATE_STORE);
+      const req = store.get(ACTIVE_TEMPLATE_ID);
+      req.onsuccess = () =>
+        resolve((req.result as StoredDocxTemplate | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteDocxTemplateFromIDB(): Promise<void> {
+  try {
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(TEMPLATE_STORE, "readwrite");
+      const store = tx.objectStore(TEMPLATE_STORE);
+      const req = store.delete(ACTIVE_TEMPLATE_ID);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    // Ignore
+  }
+}

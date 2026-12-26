@@ -1,0 +1,903 @@
+"use client";
+
+import React, { useRef } from "react";
+import {
+  BookmarkPlus,
+  Boxes,
+  Factory,
+  PackageCheck,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  Truck,
+  Warehouse,
+} from "lucide-react";
+import type {
+  CostCategory,
+  CostItem,
+  CostingSummary,
+  Currency,
+  ExchangeRates,
+  MasterCostRecord,
+  ProfitFormula,
+  ShippingMode,
+  SimulationParams,
+  WarehousingMode,
+} from "@/types";
+import { calculateItemLineCost } from "@/lib/costingEngine";
+import { createId, formatMoney, formatMoneyPlain } from "@/lib/format";
+
+interface CostingWorkspaceProps {
+  items: CostItem[];
+  simulation: SimulationParams;
+  summary: CostingSummary;
+  quoteCurrency: Currency;
+  rates: ExchangeRates;
+  masterCosts: MasterCostRecord[];
+  onChangeItems: (items: CostItem[]) => void;
+  onChangeSimulation: (sim: SimulationParams) => void;
+  onSaveToMaster: (item: CostItem) => void;
+}
+
+interface CategoryMeta {
+  key: CostCategory;
+  title: string;
+  subtitle: string;
+  barColor: string;
+  badgeBg: string;
+  icon: React.ReactNode;
+}
+
+const CATEGORIES: CategoryMeta[] = [
+  {
+    key: "raw_material",
+    title: "1. Nguyên vật liệu thô",
+    subtitle: "Thành tiền = Định mức × Đơn giá × (1 + % Hao hụt)",
+    barColor: "bg-blue-600",
+    badgeBg: "bg-blue-50 text-blue-700 border-blue-200",
+    icon: <Boxes className="h-4 w-4 text-blue-600" />,
+  },
+  {
+    key: "processing",
+    title: "2. Gia công & Thành phẩm",
+    subtitle: "Chi phí nhân công, gia công khuôn, in ấn, lắp ráp trên 1 sản phẩm",
+    barColor: "bg-indigo-600",
+    badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    icon: <Factory className="h-4 w-4 text-indigo-600" />,
+  },
+  {
+    key: "shipping",
+    title: "3. Chi phí Vận chuyển & Logistics",
+    subtitle: "Chuyển đổi linh hoạt giữa tính theo từng SP hoặc chia đều cả lô theo MOQ",
+    barColor: "bg-amber-500",
+    badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
+    icon: <Truck className="h-4 w-4 text-amber-600" />,
+  },
+  {
+    key: "warehousing",
+    title: "4. Chi phí Lưu kho & Quản lý chung",
+    subtitle: "Tính theo Phí lưu kho × ngày/tháng hoặc % chi phí cố định",
+    barColor: "bg-emerald-600",
+    badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    icon: <Warehouse className="h-4 w-4 text-emerald-600" />,
+  },
+];
+
+export function CostingWorkspace({
+  items,
+  simulation,
+  summary,
+  quoteCurrency,
+  rates,
+  masterCosts,
+  onChangeItems,
+  onChangeSimulation,
+  onSaveToMaster,
+}: CostingWorkspaceProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Excel-like Enter key navigation across inputs in the costing tables
+  const handleGridKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Enter") return;
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName !== "INPUT" &&
+      target.tagName !== "SELECT"
+    ) {
+      return;
+    }
+    e.preventDefault();
+    const container = containerRef.current;
+    if (!container) return;
+    const focusables = Array.from(
+      container.querySelectorAll<HTMLElement>(
+        "input:not([disabled]):not([type='hidden']):not([type='range']), select:not([disabled])"
+      )
+    );
+    const idx = focusables.indexOf(target);
+    if (idx >= 0) {
+      const nextIdx = e.shiftKey ? idx - 1 : idx + 1;
+      const next = focusables[nextIdx];
+      if (next) {
+        next.focus();
+        if (next instanceof HTMLInputElement) {
+          next.select();
+        }
+      }
+    }
+  };
+
+  const addRow = (category: CostCategory) => {
+    const newItem: CostItem = {
+      id: createId("cost"),
+      name: "",
+      category,
+      unit:
+        category === "shipping"
+          ? "chuyến"
+          : category === "warehousing"
+          ? "ngày"
+          : "cái",
+      quantity: 1,
+      unit_price: 0,
+      currency: quoteCurrency,
+      wastage_percent: category === "raw_material" ? 2 : 0,
+      shipping_mode: category === "shipping" ? "per_batch" : undefined,
+      warehousing_mode: category === "warehousing" ? "duration" : undefined,
+    };
+    onChangeItems([...items, newItem]);
+  };
+
+  const addFromMaster = (record: MasterCostRecord) => {
+    const newItem: CostItem = {
+      id: createId("cost"),
+      name: record.name,
+      category: record.category,
+      unit: record.unit,
+      quantity: 1,
+      unit_price: record.unit_price,
+      currency: record.currency,
+      wastage_percent: record.wastage_percent,
+      shipping_mode: record.shipping_mode,
+      warehousing_mode: record.warehousing_mode,
+    };
+    onChangeItems([...items, newItem]);
+  };
+
+  const updateItem = <K extends keyof CostItem>(
+    id: string,
+    field: K,
+    value: CostItem[K]
+  ) => {
+    onChangeItems(
+      items.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const removeItem = (id: string) => {
+    onChangeItems(items.filter((i) => i.id !== id));
+  };
+
+  const baseBatchSubtotal =
+    summary.breakdown.raw_material.batchAmount +
+    summary.breakdown.processing.batchAmount +
+    summary.breakdown.shipping.batchAmount;
+
+  return (
+    <section
+      aria-labelledby="costing-engine-heading"
+      className="space-y-5"
+    >
+      {/* Top KPI Cards + Cost Breakdown Bar */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold text-white">
+              2
+            </span>
+            <h2
+              id="costing-engine-heading"
+              className="text-base font-semibold text-slate-900"
+            >
+              Bảng tính Giá thành & Mô phỏng Lợi nhuận (Costing Engine)
+            </h2>
+          </div>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+            Mẹo: Nhấn <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[11px]">Tab</kbd> hoặc <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[11px]">Enter</kbd> để nhảy ô nhanh như Excel
+          </span>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <p className="text-xs font-medium text-slate-500">
+              Tổng giá vốn cả lô (Landed Cost)
+            </p>
+            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-slate-900">
+              {formatMoney(summary.totalBatchCost, quoteCurrency)}
+            </p>
+            <p className="mt-0.5 text-right text-[11px] text-slate-500">
+              MOQ: {summary.moq.toLocaleString("vi-VN")} sp
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <p className="text-xs font-medium text-slate-500">
+              Giá vốn / 1 sản phẩm (Unit Cost)
+            </p>
+            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-slate-900">
+              {formatMoney(summary.unitCost, quoteCurrency)}
+            </p>
+            <p className="mt-0.5 text-right text-[11px] text-slate-500">
+              Đã quy đổi về {quoteCurrency}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
+            <p className="text-xs font-medium text-blue-800">
+              Giá bán đề xuất / SP (Chưa VAT)
+            </p>
+            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-blue-900">
+              {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
+            </p>
+            <p className="mt-0.5 text-right text-[11px] text-blue-700">
+              Cả lô: {formatMoney(summary.subtotalBeforeVat, quoteCurrency)}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-blue-700 bg-blue-700 p-3.5 text-white">
+            <p className="text-xs font-medium text-blue-100">
+              Tổng bán (Đã gồm VAT {simulation.vatPercent}%)
+            </p>
+            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums">
+              {formatMoney(summary.grandTotal, quoteCurrency)}
+            </p>
+            <p className="mt-0.5 text-right text-[11px] text-blue-200">
+              VAT: {formatMoney(summary.vatAmount, quoteCurrency)}
+            </p>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3.5 ${
+              summary.netProfitBatch >= 0
+                ? "border-emerald-200 bg-emerald-50/80"
+                : "border-rose-200 bg-rose-50"
+            }`}
+          >
+            <p
+              className={`text-xs font-medium ${
+                summary.netProfitBatch >= 0
+                  ? "text-emerald-800"
+                  : "text-rose-800"
+              }`}
+            >
+              Lợi nhuận ròng dự kiến
+            </p>
+            <p
+              className={`mt-1 text-right font-mono text-lg font-bold tabular-nums ${
+                summary.netProfitBatch >= 0
+                  ? "text-emerald-700"
+                  : "text-rose-700"
+              }`}
+            >
+              {formatMoney(summary.netProfitBatch, quoteCurrency)}
+            </p>
+            <p
+              className={`mt-0.5 text-right text-[11px] font-medium ${
+                summary.netProfitBatch >= 0
+                  ? "text-emerald-700"
+                  : "text-rose-700"
+              }`}
+            >
+              Margin: {summary.actualMarginPercent.toFixed(1)}% | Markup:{" "}
+              {summary.actualMarkupPercent.toFixed(1)}%
+            </p>
+          </div>
+        </div>
+
+        {/* Cost Breakdown Horizontal Stacked Bar */}
+        <div className="mt-5">
+          <div className="mb-1.5 flex items-center justify-between text-xs">
+            <span className="font-semibold text-slate-700">
+              Cơ cấu tỷ trọng 4 nhóm chi phí (Cost Breakdown)
+            </span>
+            <span className="font-mono text-slate-500">100% Landed Cost</span>
+          </div>
+          <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+            {CATEGORIES.map((cat) => {
+              const pct = summary.breakdown[cat.key].percent;
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={cat.key}
+                  style={{ width: `${pct}%` }}
+                  title={`${cat.title}: ${pct.toFixed(1)}%`}
+                  className={`${cat.barColor} transition-all duration-300`}
+                />
+              );
+            })}
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {CATEGORIES.map((cat) => {
+              const b = summary.breakdown[cat.key];
+              return (
+                <div
+                  key={cat.key}
+                  className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-xs"
+                >
+                  <div className="flex items-center gap-1.5 truncate">
+                    <span
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.barColor}`}
+                    />
+                    <span className="truncate text-slate-600">
+                      {cat.title.replace(/^\d\.\s*/, "")}
+                    </span>
+                  </div>
+                  <span className="ml-1 font-mono font-semibold tabular-nums text-slate-900">
+                    {b.percent.toFixed(1)}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Split: 4 Cost Tables (Left) + Real-time Simulator (Right) */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        {/* 4 Cost Groups */}
+        <div
+          ref={containerRef}
+          onKeyDown={handleGridKeyDown}
+          className="space-y-4 xl:col-span-8"
+        >
+          {CATEGORIES.map((cat) => {
+            const catItems = items.filter((i) => i.category === cat.key);
+            const catMaster = masterCosts.filter((m) => m.category === cat.key);
+            const catTotal = summary.breakdown[cat.key];
+
+            return (
+              <div
+                key={cat.key}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/80 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    {cat.icon}
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {cat.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        {cat.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold tabular-nums ${cat.badgeBg}`}
+                    >
+                      {formatMoney(catTotal.batchAmount, quoteCurrency)}
+                    </span>
+
+                    {catMaster.length > 0 && (
+                      <select
+                        aria-label={`Chọn nhanh từ danh mục ${cat.title}`}
+                        defaultValue=""
+                        onChange={(e) => {
+                          const found = catMaster.find(
+                            (m) => m.id === e.target.value
+                          );
+                          if (found) addFromMaster(found);
+                          e.target.value = "";
+                        }}
+                        className="max-w-[165px] rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+                      >
+                        <option value="">+ Chọn từ Kho giá</option>
+                        {catMaster.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} ({formatMoneyPlain(m.unit_price, m.currency)}{" "}
+                            {m.currency})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => addRow(cat.key)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-blue-700"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Thêm dòng
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label={cat.title}
+                  className="overflow-x-auto"
+                >
+                  <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                    <thead className="border-b border-slate-200 bg-white text-[11px] uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2 font-semibold">Hạng mục</th>
+                        <th className="w-20 px-2 py-2 font-semibold">ĐVT</th>
+                        <th className="w-24 px-2 py-2 text-right font-semibold">
+                          {cat.key === "warehousing"
+                            ? "Ngày/Tháng"
+                            : "Định mức/SL"}
+                        </th>
+                        <th className="w-28 px-2 py-2 text-right font-semibold">
+                          {cat.key === "warehousing" ? "Đơn giá / %" : "Đơn giá"}
+                        </th>
+                        <th className="w-20 px-2 py-2 font-semibold">Tiền tệ</th>
+                        {cat.key === "raw_material" && (
+                          <th className="w-20 px-2 py-2 text-right font-semibold">
+                            Hao hụt %
+                          </th>
+                        )}
+                        {cat.key === "shipping" && (
+                          <th className="w-36 px-2 py-2 font-semibold">
+                            Chế độ tính
+                          </th>
+                        )}
+                        {cat.key === "warehousing" && (
+                          <th className="w-36 px-2 py-2 font-semibold">
+                            Chế độ tính
+                          </th>
+                        )}
+                        <th className="w-28 px-2 py-2 text-right font-semibold">
+                          1 SP ({quoteCurrency})
+                        </th>
+                        <th className="w-32 px-3 py-2 text-right font-semibold">
+                          Cả lô ({quoteCurrency})
+                        </th>
+                        <th className="w-16 px-2 py-2 text-center font-semibold">
+                          Tác vụ
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {catItems.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={9}
+                            className="px-4 py-4 text-center text-slate-400"
+                          >
+                            Chưa có hạng mục nào. Bấm &quot;Thêm dòng&quot; hoặc chọn từ Kho giá.
+                          </td>
+                        </tr>
+                      ) : (
+                        catItems.map((item) => {
+                          const calc = calculateItemLineCost(
+                            item,
+                            simulation.moq,
+                            quoteCurrency,
+                            rates,
+                            baseBatchSubtotal
+                          );
+                          const isFixedPct =
+                            cat.key === "warehousing" &&
+                            item.warehousing_mode === "fixed_percent";
+
+                          return (
+                            <tr
+                              key={item.id}
+                              className="transition hover:bg-blue-50/30"
+                            >
+                              <td className="px-2.5 py-1.5">
+                                <input
+                                  type="text"
+                                  value={item.name}
+                                  placeholder="Nhập tên chi phí..."
+                                  onChange={(e) =>
+                                    updateItem(item.id, "name", e.target.value)
+                                  }
+                                  className="w-full rounded border border-transparent px-1.5 py-1 text-slate-900 placeholder:text-slate-400 hover:border-slate-200 focus:border-blue-600 focus:bg-white focus:outline-none"
+                                />
+                              </td>
+                              <td className="px-1.5 py-1.5">
+                                <input
+                                  type="text"
+                                  value={isFixedPct ? "%" : item.unit}
+                                  disabled={isFixedPct}
+                                  onChange={(e) =>
+                                    updateItem(item.id, "unit", e.target.value)
+                                  }
+                                  className="w-full rounded border border-transparent px-1.5 py-1 text-slate-700 hover:border-slate-200 focus:border-blue-600 focus:bg-white focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                                />
+                              </td>
+                              <td className="px-1.5 py-1.5">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min={0}
+                                  disabled={isFixedPct}
+                                  value={isFixedPct ? 1 : item.quantity}
+                                  onChange={(e) =>
+                                    updateItem(
+                                      item.id,
+                                      "quantity",
+                                      Number(e.target.value)
+                                    )
+                                  }
+                                  className="w-full rounded border border-transparent px-1.5 py-1 text-right font-mono tabular-nums text-slate-900 hover:border-slate-200 focus:border-blue-600 focus:bg-white focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                                />
+                              </td>
+                              <td className="px-1.5 py-1.5">
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min={0}
+                                  value={item.unit_price}
+                                  onChange={(e) =>
+                                    updateItem(
+                                      item.id,
+                                      "unit_price",
+                                      Number(e.target.value)
+                                    )
+                                  }
+                                  className="w-full rounded border border-transparent px-1.5 py-1 text-right font-mono tabular-nums text-slate-900 hover:border-slate-200 focus:border-blue-600 focus:bg-white focus:outline-none"
+                                />
+                              </td>
+                              <td className="px-1.5 py-1.5">
+                                <select
+                                  disabled={isFixedPct}
+                                  value={item.currency}
+                                  onChange={(e) =>
+                                    updateItem(
+                                      item.id,
+                                      "currency",
+                                      e.target.value as Currency
+                                    )
+                                  }
+                                  className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-slate-800 focus:border-blue-600 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400"
+                                >
+                                  <option value="VND">VND</option>
+                                  <option value="USD">USD</option>
+                                  <option value="CNY">CNY</option>
+                                </select>
+                              </td>
+
+                              {cat.key === "raw_material" && (
+                                <td className="px-1.5 py-1.5">
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min={0}
+                                    value={item.wastage_percent}
+                                    onChange={(e) =>
+                                      updateItem(
+                                        item.id,
+                                        "wastage_percent",
+                                        Number(e.target.value)
+                                      )
+                                    }
+                                    className="w-full rounded border border-transparent px-1.5 py-1 text-right font-mono tabular-nums text-slate-900 hover:border-slate-200 focus:border-blue-600 focus:bg-white focus:outline-none"
+                                  />
+                                </td>
+                              )}
+
+                              {cat.key === "shipping" && (
+                                <td className="px-1.5 py-1.5">
+                                  <select
+                                    value={item.shipping_mode ?? "per_batch"}
+                                    onChange={(e) =>
+                                      updateItem(
+                                        item.id,
+                                        "shipping_mode",
+                                        e.target.value as ShippingMode
+                                      )
+                                    }
+                                    className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 focus:border-blue-600 focus:outline-none"
+                                  >
+                                    <option value="per_batch">
+                                      Cả lô ÷ MOQ
+                                    </option>
+                                    <option value="per_unit">
+                                      Theo từng SP
+                                    </option>
+                                  </select>
+                                </td>
+                              )}
+
+                              {cat.key === "warehousing" && (
+                                <td className="px-1.5 py-1.5">
+                                  <select
+                                    value={item.warehousing_mode ?? "duration"}
+                                    onChange={(e) =>
+                                      updateItem(
+                                        item.id,
+                                        "warehousing_mode",
+                                        e.target.value as WarehousingMode
+                                      )
+                                    }
+                                    className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 focus:border-blue-600 focus:outline-none"
+                                  >
+                                    <option value="duration">
+                                      Phí × Thời gian
+                                    </option>
+                                    <option value="fixed_percent">
+                                      % Chi phí cố định
+                                    </option>
+                                  </select>
+                                </td>
+                              )}
+
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-slate-600">
+                                {formatMoneyPlain(calc.unitAmount, quoteCurrency)}
+                              </td>
+                              <td className="px-3 py-1.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                                {formatMoneyPlain(calc.batchAmount, quoteCurrency)}
+                              </td>
+                              <td className="px-2 py-1.5">
+                                <div className="flex items-center justify-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="Lưu vào Kho giá đầu vào (Master Costing)"
+                                    onClick={() => onSaveToMaster(item)}
+                                    className="rounded p-1 text-slate-400 hover:bg-blue-50 hover:text-blue-700"
+                                  >
+                                    <BookmarkPlus className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Xóa dòng"
+                                    onClick={() => removeItem(item.id)}
+                                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Real-time Profit Simulator Panel */}
+        <aside className="xl:col-span-4">
+          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <SlidersHorizontal className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Mô phỏng Giá bán & Lợi nhuận
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Cập nhật tức thì theo MOQ, Markup/Margin & VAT
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              {/* MOQ */}
+              <div>
+                <label
+                  htmlFor="sim-moq"
+                  className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700"
+                >
+                  <span>Số lượng đặt hàng (MOQ)</span>
+                  <span className="text-[11px] text-slate-400">
+                    Tự chia lại định phí
+                  </span>
+                </label>
+                <input
+                  id="sim-moq"
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={simulation.moq}
+                  onChange={(e) =>
+                    onChangeSimulation({
+                      ...simulation,
+                      moq: Math.max(1, Number(e.target.value) || 1),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                />
+                <div className="mt-1.5 flex gap-1.5">
+                  {[100, 500, 1000, 5000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        onChangeSimulation({ ...simulation, moq: preset })
+                      }
+                      className={`flex-1 rounded-lg border py-1 font-mono text-[11px] transition ${
+                        simulation.moq === preset
+                          ? "border-blue-600 bg-blue-50 font-semibold text-blue-700"
+                          : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                      }`}
+                    >
+                      {preset.toLocaleString("vi-VN")}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Formula toggle: Markup vs Margin */}
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-700">
+                  Công thức tính lãi
+                </span>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+                  {(
+                    [
+                      {
+                        value: "markup",
+                        label: "Markup",
+                        sub: "Vốn × (1 + %)",
+                      },
+                      {
+                        value: "margin",
+                        label: "Margin",
+                        sub: "Vốn / (1 - %)",
+                      },
+                    ] as { value: ProfitFormula; label: string; sub: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onChangeSimulation({
+                          ...simulation,
+                          formula: opt.value,
+                        })
+                      }
+                      className={`rounded-lg px-2.5 py-2 text-left transition ${
+                        simulation.formula === opt.value
+                          ? "bg-white text-blue-700 shadow-sm"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div className="text-[10px] text-slate-500">{opt.sub}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Target profit slider (5% - 60%) */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <label
+                    htmlFor="sim-profit-slider"
+                    className="font-medium text-slate-700"
+                  >
+                    % Lợi nhuận mục tiêu
+                  </label>
+                  <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-sm font-bold text-blue-700">
+                    {simulation.targetProfitPercent}%
+                  </span>
+                </div>
+                <input
+                  id="sim-profit-slider"
+                  type="range"
+                  min={5}
+                  max={60}
+                  step={0.5}
+                  value={simulation.targetProfitPercent}
+                  onChange={(e) =>
+                    onChangeSimulation({
+                      ...simulation,
+                      targetProfitPercent: Number(e.target.value),
+                    })
+                  }
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-blue-700"
+                />
+                <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400">
+                  <span>5%</span>
+                  <span>20%</span>
+                  <span>35%</span>
+                  <span>50%</span>
+                  <span>60%</span>
+                </div>
+              </div>
+
+              {/* VAT selector */}
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-slate-700">
+                  Thuế giá trị gia tăng (VAT)
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {([0, 8, 10] as const).map((vat) => (
+                    <button
+                      key={vat}
+                      type="button"
+                      onClick={() =>
+                        onChangeSimulation({ ...simulation, vatPercent: vat })
+                      }
+                      className={`rounded-lg border py-2 font-mono text-xs font-semibold transition ${
+                        simulation.vatPercent === vat
+                          ? "border-blue-600 bg-blue-50 text-blue-700"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {vat}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Customer discount % */}
+              <div>
+                <label
+                  htmlFor="sim-discount"
+                  className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700"
+                >
+                  <span>Chiết khấu khách hàng (%)</span>
+                  <span className="font-mono text-[11px] text-rose-600">
+                    -{formatMoney(summary.discountUnitAmount, quoteCurrency)}/sp
+                  </span>
+                </label>
+                <input
+                  id="sim-discount"
+                  type="number"
+                  min={0}
+                  max={60}
+                  step={0.5}
+                  value={simulation.discountPercent}
+                  onChange={(e) =>
+                    onChangeSimulation({
+                      ...simulation,
+                      discountPercent: Math.max(
+                        0,
+                        Math.min(60, Number(e.target.value) || 0)
+                      ),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-right font-mono text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                />
+              </div>
+
+              {/* Quick summary box */}
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                  <PackageCheck className="h-4 w-4 text-blue-600" />
+                  Tóm tắt hiệu quả đơn hàng
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Giá bán gốc (trước CK):</span>
+                  <span className="font-mono tabular-nums text-slate-800">
+                    {formatMoney(summary.baseUnitSellPrice, quoteCurrency)}/sp
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Giá bán thực tế (sau CK):</span>
+                  <span className="font-mono font-semibold tabular-nums text-blue-700">
+                    {formatMoney(summary.netUnitSellPrice, quoteCurrency)}/sp
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Lãi ròng / 1 sản phẩm:</span>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      summary.netProfitUnit >= 0
+                        ? "text-emerald-700"
+                        : "text-rose-600"
+                    }`}
+                  >
+                    {formatMoney(summary.netProfitUnit, quoteCurrency)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+}
