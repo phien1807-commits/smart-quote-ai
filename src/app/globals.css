@@ -187,3 +187,164 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Summit Hero layered alpine FAQ banner (Fragma UI reference) */
+.fg-summithero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fffaeb;
+  background:
+    radial-gradient(circle at 77% 24%, #ffd283 0 10%, transparent 10.3%),
+    linear-gradient(#366968, #bb8961 60%);
+}
+
+:where(.fg-summithero:lang(ko)) {
+  --fg-sans: "Noto Sans KR Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  --fg-serif: Batang, "AppleMyungjo", "Noto Serif CJK KR", var(--fg-sans);
+  --fg-mono: ui-monospace, Consolas, var(--fg-sans);
+}
+
+.fg-summithero *,
+.fg-summithero *::before,
+.fg-summithero *::after {
+  box-sizing: border-box;
+}
+
+.fg-summithero .scene14 {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font: 520 min(3.15cqw, 4.6cqh, 30px)/1.28 var(--fg-sans, "Inter Variable", system-ui, sans-serif);
+  letter-spacing: -0.025em;
+  --rate: var(--fg-rate, 1);
+}
+
+.fg-summithero .scene14::before,
+.fg-summithero .scene14::after {
+  content: "";
+  position: absolute;
+  inset: 30% 0 0;
+  background: #264944;
+  clip-path: polygon(0 25%, 19% 3%, 39% 39%, 66% 12%, 84% 22%, 100% 0, 100% 100%, 0 100%);
+}
+
+.fg-summithero .scene14::after {
+  inset: 43% 0 0;
+  background: #142c2b;
+  scale: -1 1;
+}
+
+.fg-summithero .scene14 section {
+  position: relative;
+  z-index: 1;
+  width: min(26em, 88%);
+  max-height: 94%;
+  overflow: auto;
+  scrollbar-width: thin;
+  text-shadow: 0 1px 4px #09271d, 0 0 1.1em #041a14aa;
+}
+
+.fg-summithero .tag14 {
+  font: 650 0.77em/1.3 var(--fg-mono, ui-monospace, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.fg-summithero .headline14 {
+  font-size: 2.22em;
+  line-height: 1.04;
+  letter-spacing: -0.06em;
+}
+
+.fg-summithero .scene14 strong {
+  display: block;
+  margin: 0.22em 0 0.72em;
+  font: italic 3.2em/1.2 var(--fg-serif, Georgia);
+  letter-spacing: -0.065em;
+  text-shadow: 0 3px 20px #0004;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.fg-summithero button,
+.fg-summithero input,
+.fg-summithero select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-width: 0;
+}
+
+.fg-summithero button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.52em;
+  width: 100%;
+  border-top: 1px solid #fff6;
+  padding: 0.84em 0.1em;
+  text-align: left;
+  line-height: 1.4;
+  text-shadow: inherit;
+  transition: transform calc(0.22s / var(--rate)), background-color calc(0.25s / var(--rate));
+}
+
+.fg-summithero button:hover {
+  filter: brightness(1.08);
+}
+
+.fg-summithero button:active {
+  transform: scale(0.955);
+}
+
+.fg-summithero button[aria-expanded="true"] {
+  color: #ffe8aa;
+}
+
+.fg-summithero :focus-visible {
+  outline: 0.14em solid #5592ff;
+  outline-offset: 0.18em;
+}
+
+.fg-summithero svg.lucide {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+}
+
+.fg-summithero .row14,
+.fg-summithero .spread14 {
+  display: flex;
+  align-items: center;
+  gap: 0.64em;
+}
+
+.fg-summithero .spread14 {
+  justify-content: space-between;
+}
+
+.fg-summithero p {
+  margin: 0 0 0.76em;
+  font-size: 0.87em;
+  color: #ffe7c4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-summithero *,
+  .fg-summithero *::before,
+  .fg-summithero *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
