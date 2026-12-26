@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, KeyRound, Save, Settings2, X } from "lucide-react";
+import { Eye, EyeOff, KeyRound, RefreshCw, Save, Settings2, X } from "lucide-react";
 import type { AppSettings, Currency, GeminiModel } from "@/types";
 import { FALLBACK_MODELS } from "@/lib/geminiExtractor";
+import { fetchLiveExchangeRates } from "@/lib/exchangeRateService";
 
 interface SettingsModalProps {
   open: boolean;
@@ -21,6 +22,36 @@ export function SettingsModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<AppSettings>(settings);
   const [showKey, setShowKey] = useState(false);
+  const [fetchingRates, setFetchingRates] = useState(false);
+  const [rateMessage, setRateMessage] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const handleFetchRates = async () => {
+    setFetchingRates(true);
+    setRateMessage(null);
+    try {
+      const result = await fetchLiveExchangeRates();
+      setDraft((prev) => ({
+        ...prev,
+        exchangeRates: result.rates,
+        ratesUpdatedAt: result.updatedAt,
+        ratesSource: result.source,
+      }));
+      setRateMessage({
+        type: "ok",
+        text: `Đã cập nhật: 1 USD = ${result.rates.USD.toLocaleString("vi-VN")} ₫ • 1 CNY = ${result.rates.CNY.toLocaleString("vi-VN")} ₫ (${result.source})`,
+      });
+    } catch (err) {
+      setRateMessage({
+        type: "err",
+        text: err instanceof Error ? err.message : "Không thể cập nhật tỷ giá.",
+      });
+    } finally {
+      setFetchingRates(false);
+    }
+  };
 
   useEffect(() => {
     setDraft(settings);
@@ -207,9 +238,40 @@ export function SettingsModal({
 
           {/* Exchange Rates */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <h2 className="mb-3 text-sm font-semibold text-slate-800">
-              Tỷ giá quy đổi ngoại tệ sang VND
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-800">
+                  Tỷ giá quy đổi ngoại tệ sang VND
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  {draft.ratesUpdatedAt
+                    ? `Cập nhật: ${new Date(draft.ratesUpdatedAt).toLocaleString("vi-VN")}${draft.ratesSource ? ` • ${draft.ratesSource}` : ""}`
+                    : "Nhập tay hoặc bấm nút để lấy tỷ giá thực tế"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={fetchingRates}
+                onClick={handleFetchRates}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 shadow-xs transition hover:bg-blue-50 disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${fetchingRates ? "animate-spin" : ""}`}
+                />
+                {fetchingRates ? "Đang lấy..." : "Cập nhật tự động"}
+              </button>
+            </div>
+            {rateMessage && (
+              <p
+                className={`mb-3 rounded-lg px-2.5 py-1.5 text-[11px] font-medium ${
+                  rateMessage.type === "ok"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-rose-50 text-rose-700"
+                }`}
+              >
+                {rateMessage.text}
+              </p>
+            )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label

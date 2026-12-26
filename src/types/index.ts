@@ -28,6 +28,8 @@ export interface AppSettings {
   apiKey: string;
   defaultModel: GeminiModel;
   exchangeRates: ExchangeRates;
+  ratesUpdatedAt?: string;
+  ratesSource?: string;
   quoteCurrency: Currency;
   language: QuoteLanguage;
 }

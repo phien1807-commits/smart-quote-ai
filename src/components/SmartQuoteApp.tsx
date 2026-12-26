@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "lucide-react";
+import { fetchLiveExchangeRates } from "@/lib/exchangeRateService";
 import type {
   AppSettings,
   CostItem,
@@ -131,6 +132,33 @@ export function SmartQuoteApp() {
   const [storedTemplate, setStoredTemplate] =
     useState<StoredDocxTemplate | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [updatingRates, setUpdatingRates] = useState(false);
+
+  const handleRefreshRates = async () => {
+    setUpdatingRates(true);
+    try {
+      const result = await fetchLiveExchangeRates();
+      const next: AppSettings = {
+        ...settings,
+        exchangeRates: result.rates,
+        ratesUpdatedAt: result.updatedAt,
+        ratesSource: result.source,
+      };
+      setSettings(next);
+      saveSettings(next);
+      showToast(
+        `Đã cập nhật tỷ giá: 1 USD = ${result.rates.USD.toLocaleString("vi-VN")} ₫ • 1 CNY = ${result.rates.CNY.toLocaleString("vi-VN")} ₫`
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : "Không thể cập nhật tỷ giá trực tuyến."
+      );
+    } finally {
+      setUpdatingRates(false);
+    }
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -303,9 +331,32 @@ export function SmartQuoteApp() {
       {/* Main Content */}
       <main id="top" className="mx-auto max-w-[1440px] space-y-6 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 print:hidden">
-          <span>
-            1 USD = <strong className="font-mono text-slate-700">{settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫</strong> • 1 CNY = <strong className="font-mono text-slate-700">{settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫</strong>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              1 USD = <strong className="font-mono text-slate-700">{settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫</strong> • 1 CNY = <strong className="font-mono text-slate-700">{settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫</strong>
+            </span>
+            <button
+              type="button"
+              disabled={updatingRates}
+              onClick={handleRefreshRates}
+              title={
+                settings.ratesUpdatedAt
+                  ? `Cập nhật gần nhất: ${new Date(settings.ratesUpdatedAt).toLocaleString("vi-VN")} (${settings.ratesSource ?? "live"})`
+                  : "Bấm để tự động lấy tỷ giá USD & CNY hiện tại"
+              }
+              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-3 w-3 ${updatingRates ? "animate-spin" : ""}`}
+              />
+              {updatingRates ? "Đang cập nhật..." : "Cập nhật tỷ giá"}
+            </button>
+            {settings.ratesUpdatedAt && (
+              <span className="hidden text-[11px] text-slate-400 md:inline">
+                ({new Date(settings.ratesUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})
+              </span>
+            )}
+          </div>
           <span>
             Tiền tệ báo giá: <strong className="font-mono text-slate-800">{settings.quoteCurrency}</strong> • Ngôn ngữ: <strong className="text-slate-800">{settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}</strong>
           </span>
