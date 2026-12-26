@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight,
   Calculator,
   CheckCircle2,
   Globe,
@@ -33,21 +32,12 @@ import {
   buildSanitizedQuotePayload,
   calculateCostingSummary,
 } from "@/lib/costingEngine";
-import { addDaysISO, createId, formatMoney, getTodayISO } from "@/lib/format";
+import { addDaysISO, createId, getTodayISO } from "@/lib/format";
 import { SettingsModal } from "./SettingsModal";
 import { AiCostExtractor } from "./AiCostExtractor";
 import { CostingWorkspace } from "./CostingWorkspace";
 import { LocalDataPanel } from "./LocalDataPanel";
 import { QuoteExportPanel } from "./QuoteExportPanel";
-import ReedGlass, { defaultLabels as reedDefaultLabels, type ReedGlassLabels } from "./ReedGlass";
-
-const VI_REED_LABELS: ReedGlassLabels = {
-  solstice: "Hạ chí",
-  forest: "Rừng xanh",
-  azure: "Xanh ngọc",
-  next: "Chuyển ảnh lăng kính tiếp theo",
-  optics: "TÂM ĐỒNG　/　QUANG HỌC",
-};
 
 const INITIAL_COST_ITEMS: CostItem[] = [
   {
@@ -145,7 +135,6 @@ export function SmartQuoteApp() {
   const [history, setHistory] = useState<SavedQuoteRecord[]>([]);
   const [storedTemplate, setStoredTemplate] =
     useState<StoredDocxTemplate | null>(null);
-  const [reedLang, setReedLang] = useState<"ko" | "vi">("ko");
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -394,125 +383,7 @@ export function SmartQuoteApp() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
-        {/* Reed Glass Interactive Optical Hero (hidden when printing A4) */}
-        <section
-          aria-label="SmartQuote AI & Reed Glass Showcase"
-          className="overflow-hidden rounded-3xl border border-slate-800/80 bg-[#181824] p-5 text-white shadow-xl sm:p-6 lg:p-8 print:hidden"
-        >
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
-            <div className="space-y-4 lg:col-span-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#b5fffd]/25 bg-[#091721]/80 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#b5fffd]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  REED GLASS · PRISM
-                </span>
-
-                <div
-                  role="group"
-                  aria-label="Ngôn ngữ nhãn Reed Glass"
-                  className="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-[11px]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setReedLang("ko")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#39a5ff] ${
-                      reedLang === "ko"
-                        ? "bg-white/15 text-[#b5fffd]"
-                        : "text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    KO (하지)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReedLang("vi")}
-                    className={`rounded-md px-2.5 py-1 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#39a5ff] ${
-                      reedLang === "vi"
-                        ? "bg-white/15 text-[#b5fffd]"
-                        : "text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    VI
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Bóc tách chi phí &amp; Báo giá chuẩn xác
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  Kéo ngang trên khung lăng kính đồng tâm để xoay các vòng khúc xạ ngược chiều. Nhấn hoặc dùng phím{" "}
-                  <kbd className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-[#b5fffd]">
-                    Enter
-                  </kbd>{" "}
-                  để đổi ảnh mẫu.
-                </p>
-              </div>
-
-              {/* Live Costing Telemetry */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                    MOQ hiện tại
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-white">
-                    {summary.moq.toLocaleString("vi-VN")} sp
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                    Đơn giá đề xuất
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-[#b5fffd]">
-                    {formatMoney(summary.netUnitSellPrice, settings.quoteCurrency)}
-                  </p>
-                </div>
-                <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 sm:col-span-1">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-                    Biên lợi nhuận
-                  </p>
-                  <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-emerald-300">
-                    {summary.actualMarginPercent.toFixed(1)}%
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                <a
-                  href="#ai-extractor"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#39a5ff] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#5eb8ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b5fffd]"
-                >
-                  Bóc tách AI
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-                <a
-                  href="#costing-engine"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#39a5ff]"
-                >
-                  Bảng tính giá
-                </a>
-                <a
-                  href="#quote-export"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#39a5ff]"
-                >
-                  Xuất Báo giá
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7">
-              <div className="mx-auto aspect-[3/2] w-full max-w-[660px] min-h-[180px] overflow-hidden rounded-2xl border border-white/15 bg-[#181824] shadow-2xl">
-                <ReedGlass
-                  lang={reedLang}
-                  labels={reedLang === "ko" ? reedDefaultLabels : VI_REED_LABELS}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <div id="ai-extractor" className="scroll-mt-24 print:hidden">
+        <div className="print:hidden">
           <AiCostExtractor
             settings={settings}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -523,7 +394,7 @@ export function SmartQuoteApp() {
           />
         </div>
 
-        <div id="costing-engine" className="scroll-mt-24 print:hidden">
+        <div className="print:hidden">
           <CostingWorkspace
             items={items}
             simulation={simulation}
@@ -551,20 +422,18 @@ export function SmartQuoteApp() {
           />
         </div>
 
-        <div id="quote-export" className="scroll-mt-24">
-          <QuoteExportPanel
-            customer={customer}
-            onChangeCustomer={setCustomer}
-            language={settings.language}
-            items={items}
-            simulation={simulation}
-            summary={summary}
-            rates={settings.exchangeRates}
-            sanitizedQuote={sanitizedQuote}
-            storedTemplate={storedTemplate}
-            onChangeStoredTemplate={setStoredTemplate}
-          />
-        </div>
+        <QuoteExportPanel
+          customer={customer}
+          onChangeCustomer={setCustomer}
+          language={settings.language}
+          items={items}
+          simulation={simulation}
+          summary={summary}
+          rates={settings.exchangeRates}
+          sanitizedQuote={sanitizedQuote}
+          storedTemplate={storedTemplate}
+          onChangeStoredTemplate={setStoredTemplate}
+        />
       </main>
 
       {/* Floating toast notification */}
