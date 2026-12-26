@@ -46,3 +46,144 @@ dialog::backdrop {
     margin: 0 !important;
   }
 }
+
+/* Glacier Header sticky frosted-glass navigation (Auto adaptation) */
+.fg-glacier-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 12px 12px 4px;
+  pointer-events: none;
+}
+
+.fg-glacier-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 1120px);
+  height: 52px;
+  margin: 0 auto;
+  padding: 0 7px 0 16px;
+  border-radius: 17px;
+  background-color: #171d258f;
+  backdrop-filter: blur(17px);
+  -webkit-backdrop-filter: blur(17px);
+  border: 1px solid #ffffff50;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 14px;
+  text-shadow: 0 1px 4px #0009;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+  transition:
+    padding-right 0.4s ease,
+    width 0.4s ease,
+    height 0.4s ease,
+    background-color 0.4s ease,
+    border-radius 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.fg-glacier-bar[data-small="true"] {
+  width: min(92%, 440px);
+  height: 42px;
+  padding-right: 3px;
+  padding-left: 14px;
+  border-radius: 21px;
+  background-color: #151414ab;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.fg-glacier-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  border-radius: 10px;
+  padding: 2px 4px;
+  text-decoration: none;
+}
+
+.fg-glacier-brand:focus-visible,
+.fg-glacier-icon-btn:focus-visible,
+.fg-glacier-cta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.fg-glacier-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid #ffffff28;
+  background: #ffffff1a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-shadow: none;
+  transition: background-color 0.25s ease, border-radius 0.4s ease;
+}
+
+.fg-glacier-icon-btn:hover {
+  background: #ffffff30;
+}
+
+.fg-glacier-bar[data-small="true"] .fg-glacier-icon-btn {
+  height: 30px;
+  border-radius: 15px;
+}
+
+.fg-glacier-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--fg-accent, #231915);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  text-shadow: none;
+  white-space: nowrap;
+  transition: border-radius 0.4s ease, transform 0.2s ease, background-color 0.2s ease;
+}
+
+.fg-glacier-cta:hover {
+  background: #f1f5f9;
+}
+
+.fg-glacier-bar[data-small="true"] .fg-glacier-cta {
+  height: 34px;
+  border-radius: 18px;
+}
+
+@media (max-width: 420px) {
+  .fg-glacier-bar {
+    padding: 0 5px 0 12px;
+  }
+  .fg-glacier-bar[data-small="true"] {
+    width: min(96%, 340px);
+  }
+  .fg-glacier-brand {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-glacier-bar,
+  .fg-glacier-icon-btn,
+  .fg-glacier-cta {
+    transition: none !important;
+    animation: none !important;
+  }
+}

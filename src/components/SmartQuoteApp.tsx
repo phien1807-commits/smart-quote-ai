@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Calculator,
-  CheckCircle2,
-  Globe,
-  Settings,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import type {
   AppSettings,
   CostItem,
@@ -38,6 +32,7 @@ import { AiCostExtractor } from "./AiCostExtractor";
 import { CostingWorkspace } from "./CostingWorkspace";
 import { LocalDataPanel } from "./LocalDataPanel";
 import { QuoteExportPanel } from "./QuoteExportPanel";
+import { GlacierHeader } from "./GlacierHeader";
 
 const INITIAL_COST_ITEMS: CostItem[] = [
   {
@@ -298,92 +293,25 @@ export function SmartQuoteApp() {
 
   return (
     <div className="min-h-screen bg-slate-100/80 text-slate-900 print:bg-white">
-      {/* Sticky Enterprise Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 text-white shadow-sm">
-              <Calculator className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-slate-900">
-                  SmartQuote AI
-                </h1>
-                <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-700">
-                  Landed Cost &amp; Quotation
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                1 USD = {settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫ • 1
-                CNY = {settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫ •
-                Tiền tệ báo giá:{" "}
-                <strong className="font-mono text-slate-800">
-                  {settings.quoteCurrency}
-                </strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Language Switch */}
-            <div
-              role="group"
-              aria-label="Ngôn ngữ xuất báo giá"
-              className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs"
-            >
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("vi")}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-medium transition ${
-                  settings.language === "vi"
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Globe className="h-3.5 w-3.5" />
-                Tiếng Việt
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleLanguage("vi-zh")}
-                className={`rounded-lg px-2.5 py-1.5 font-medium transition ${
-                  settings.language === "vi-zh"
-                    ? "bg-white text-blue-700 shadow-sm"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Song ngữ Việt – Trung
-              </button>
-            </div>
-
-            {/* API Key Status + Settings Button */}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-                settings.apiKey
-                  ? "border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:bg-blue-50/40"
-                  : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-              }`}
-            >
-              <Settings className="h-4 w-4 text-blue-700" />
-              <span>Cài đặt API &amp; Tỷ giá</span>
-              {settings.apiKey ? (
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px]">
-                  Chưa có Key
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Sticky Glacier Header (frosted-glass shrinking bar) */}
+      <GlacierHeader
+        settings={settings}
+        onToggleLanguage={handleToggleLanguage}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
-        <div className="print:hidden">
+      <main id="top" className="mx-auto max-w-[1440px] space-y-6 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 print:hidden">
+          <span>
+            1 USD = <strong className="font-mono text-slate-700">{settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫</strong> • 1 CNY = <strong className="font-mono text-slate-700">{settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫</strong>
+          </span>
+          <span>
+            Tiền tệ báo giá: <strong className="font-mono text-slate-800">{settings.quoteCurrency}</strong> • Ngôn ngữ: <strong className="text-slate-800">{settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}</strong>
+          </span>
+        </div>
+
+        <div id="ai-extractor" className="scroll-mt-20 print:hidden">
           <AiCostExtractor
             settings={settings}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -394,7 +322,7 @@ export function SmartQuoteApp() {
           />
         </div>
 
-        <div className="print:hidden">
+        <div id="costing-engine" className="scroll-mt-20 print:hidden">
           <CostingWorkspace
             items={items}
             simulation={simulation}
@@ -422,18 +350,20 @@ export function SmartQuoteApp() {
           />
         </div>
 
-        <QuoteExportPanel
-          customer={customer}
-          onChangeCustomer={setCustomer}
-          language={settings.language}
-          items={items}
-          simulation={simulation}
-          summary={summary}
-          rates={settings.exchangeRates}
-          sanitizedQuote={sanitizedQuote}
-          storedTemplate={storedTemplate}
-          onChangeStoredTemplate={setStoredTemplate}
-        />
+        <div id="quote-export" className="scroll-mt-20">
+          <QuoteExportPanel
+            customer={customer}
+            onChangeCustomer={setCustomer}
+            language={settings.language}
+            items={items}
+            simulation={simulation}
+            summary={summary}
+            rates={settings.exchangeRates}
+            sanitizedQuote={sanitizedQuote}
+            storedTemplate={storedTemplate}
+            onChangeStoredTemplate={setStoredTemplate}
+          />
+        </div>
       </main>
 
       {/* Floating toast notification */}
