@@ -34,6 +34,7 @@ import { CostingWorkspace } from "./CostingWorkspace";
 import { LocalDataPanel } from "./LocalDataPanel";
 import { QuoteExportPanel } from "./QuoteExportPanel";
 import { GlacierHeader } from "./GlacierHeader";
+import { UserGuideModal } from "./UserGuideModal";
 
 const INITIAL_COST_ITEMS: CostItem[] = [
   {
@@ -416,6 +417,9 @@ export function SmartQuoteApp() {
           />
         </div>
       </main>
+
+      {/* Bottom Footer with ? Detailed User Guide Button */}
+      <UserGuideModal />
 
       {/* Floating toast notification */}
       {toast && (
