@@ -321,7 +321,7 @@ export function SmartQuoteApp() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100/80 text-slate-900 print:bg-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#020617] print:bg-white">
       {/* Sticky Glacier Header (frosted-glass shrinking bar) */}
       <GlacierHeader
         settings={settings}
@@ -330,11 +330,15 @@ export function SmartQuoteApp() {
       />
 
       {/* Main Content */}
-      <main id="top" className="mx-auto max-w-[1440px] space-y-6 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 print:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>
-              1 USD = <strong className="font-mono text-slate-700">{settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫</strong> • 1 CNY = <strong className="font-mono text-slate-700">{settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫</strong>
+      <main id="top" className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
+        {/* Swiss Enterprise Live Telemetry Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E8ECF1] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
+              USD/VND {settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E8ECF1] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
+              CNY/VND {settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫
             </span>
             <button
               type="button"
@@ -345,22 +349,35 @@ export function SmartQuoteApp() {
                   ? `Cập nhật gần nhất: ${new Date(settings.ratesUpdatedAt).toLocaleString("vi-VN")} (${settings.ratesSource ?? "live"})`
                   : "Bấm để tự động lấy tỷ giá USD & CNY hiện tại"
               }
-              className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#0369A1]/25 bg-[#0369A1]/5 px-2.5 py-1 text-[11px] font-semibold text-[#0369A1] transition-colors duration-200 hover:bg-[#0369A1]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] disabled:opacity-60"
             >
               <RefreshCw
+                aria-hidden="true"
                 className={`h-3 w-3 ${updatingRates ? "animate-spin" : ""}`}
               />
               {updatingRates ? "Đang cập nhật..." : "Cập nhật tỷ giá"}
             </button>
             {settings.ratesUpdatedAt && (
-              <span className="hidden text-[11px] text-slate-400 md:inline">
-                ({new Date(settings.ratesUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})
+              <span className="hidden text-[11px] text-[#475569] md:inline">
+                Cập nhật {new Date(settings.ratesUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
           </div>
-          <span>
-            Tiền tệ báo giá: <strong className="font-mono text-slate-800">{settings.quoteCurrency}</strong> • Ngôn ngữ: <strong className="text-slate-800">{settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}</strong>
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[#475569]">
+              Báo giá:{" "}
+              <strong className="font-mono font-bold text-[#0F172A]">
+                {settings.quoteCurrency}
+              </strong>
+            </span>
+            <span aria-hidden="true" className="text-slate-300">|</span>
+            <span className="text-[#475569]">
+              Ngôn ngữ:{" "}
+              <strong className="font-semibold text-[#0F172A]">
+                {settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}
+              </strong>
+            </span>
+          </div>
         </div>
 
         <div id="ai-extractor" className="scroll-mt-20 print:hidden">

@@ -207,65 +207,65 @@ export function CostingWorkspace({
           </span>
         </div>
 
-        {/* KPI Cards */}
+        {/* KPI Cards — Swiss Enterprise Contrast Hierarchy */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-200 hover:border-slate-300">
+            <p className="text-xs font-medium text-[#475569]">
               Tổng giá vốn cả lô (Landed Cost)
             </p>
-            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-slate-900">
+            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
               {formatMoney(summary.totalBatchCost, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-slate-500">
+            <p className="mt-0.5 text-right text-[11px] text-[#475569]">
               MOQ: {summary.moq.toLocaleString("vi-VN")} sp
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs font-medium text-slate-500">
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-200 hover:border-slate-300">
+            <p className="text-xs font-medium text-[#475569]">
               Giá vốn / 1 sản phẩm (Unit Cost)
             </p>
-            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-slate-900">
+            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
               {formatMoney(summary.unitCost, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-slate-500">
+            <p className="mt-0.5 text-right text-[11px] text-[#475569]">
               Đã quy đổi về {quoteCurrency}
             </p>
           </div>
 
-          <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5">
-            <p className="text-xs font-medium text-blue-800">
+          <div className="rounded-xl border border-[#0369A1]/25 bg-[#0369A1]/5 p-3.5 transition-colors duration-200 hover:border-[#0369A1]/40">
+            <p className="text-xs font-semibold text-[#0369A1]">
               Giá bán đề xuất / SP (Chưa VAT)
             </p>
-            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums text-blue-900">
+            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
               {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-blue-700">
+            <p className="mt-0.5 text-right text-[11px] text-[#0369A1]">
               Cả lô: {formatMoney(summary.subtotalBeforeVat, quoteCurrency)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-blue-700 bg-blue-700 p-3.5 text-white">
-            <p className="text-xs font-medium text-blue-100">
+          <div className="rounded-xl border border-[#0F172A] bg-[#0F172A] p-3.5 text-white shadow-xs">
+            <p className="text-xs font-medium text-slate-300">
               Tổng bán (Đã gồm VAT {simulation.vatPercent}%)
             </p>
-            <p className="mt-1 text-right font-mono text-lg font-bold tabular-nums">
+            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-white">
               {formatMoney(summary.grandTotal, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-blue-200">
+            <p className="mt-0.5 text-right text-[11px] text-slate-300">
               VAT: {formatMoney(summary.vatAmount, quoteCurrency)}
             </p>
           </div>
 
           <div
-            className={`rounded-xl border p-3.5 ${
+            className={`rounded-xl border p-3.5 transition-colors duration-200 ${
               summary.netProfitBatch >= 0
-                ? "border-emerald-200 bg-emerald-50/80"
-                : "border-rose-200 bg-rose-50"
+                ? "border-emerald-200 bg-emerald-50/70 hover:border-emerald-300"
+                : "border-rose-200 bg-rose-50 hover:border-rose-300"
             }`}
           >
             <p
-              className={`text-xs font-medium ${
+              className={`text-xs font-semibold ${
                 summary.netProfitBatch >= 0
                   ? "text-emerald-800"
                   : "text-rose-800"
@@ -274,7 +274,7 @@ export function CostingWorkspace({
               Lợi nhuận ròng dự kiến
             </p>
             <p
-              className={`mt-1 text-right font-mono text-lg font-bold tabular-nums ${
+              className={`mt-1.5 text-right font-mono text-lg font-bold tabular-nums ${
                 summary.netProfitBatch >= 0
                   ? "text-emerald-700"
                   : "text-rose-700"
