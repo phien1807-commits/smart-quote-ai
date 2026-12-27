@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import {
+  AlertTriangle,
   BookmarkPlus,
   Boxes,
   Factory,
@@ -259,23 +260,28 @@ export function CostingWorkspace({
 
           <div
             className={`rounded-xl border p-3.5 transition-colors duration-200 ${
-              summary.netProfitBatch >= 0
+              summary.netProfitUnit >= 0
                 ? "border-emerald-200 bg-emerald-50/70 hover:border-emerald-300"
-                : "border-rose-200 bg-rose-50 hover:border-rose-300"
+                : "border-rose-300 bg-rose-50 ring-1 ring-rose-200"
             }`}
           >
             <p
-              className={`text-xs font-semibold ${
-                summary.netProfitBatch >= 0
+              className={`flex items-center gap-1 text-xs font-semibold ${
+                summary.netProfitUnit >= 0
                   ? "text-emerald-800"
-                  : "text-rose-800"
+                  : "text-rose-700"
               }`}
             >
-              Lợi nhuận ròng dự kiến
+              {summary.netProfitUnit < 0 && (
+                <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              )}
+              {summary.netProfitUnit >= 0
+                ? "Lợi nhuận ròng dự kiến"
+                : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp`}
             </p>
             <p
               className={`mt-1.5 text-right font-mono text-lg font-bold tabular-nums ${
-                summary.netProfitBatch >= 0
+                summary.netProfitUnit >= 0
                   ? "text-emerald-700"
                   : "text-rose-700"
               }`}
@@ -284,7 +290,7 @@ export function CostingWorkspace({
             </p>
             <p
               className={`mt-0.5 text-right text-[11px] font-medium ${
-                summary.netProfitBatch >= 0
+                summary.netProfitUnit >= 0
                   ? "text-emerald-700"
                   : "text-rose-700"
               }`}
@@ -667,20 +673,52 @@ export function CostingWorkspace({
 
         {/* Real-time Profit Simulator Panel */}
         <aside className="xl:col-span-4">
-          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div
+            className={`sticky top-20 rounded-2xl border bg-white p-5 shadow-sm transition-colors duration-200 ${
+              summary.netProfitUnit < 0
+                ? "border-rose-300 ring-2 ring-rose-200"
+                : "border-[#E2E8F0]"
+            }`}
+          >
             <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                <SlidersHorizontal className="h-4 w-4" />
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                  summary.netProfitUnit < 0
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-[#0369A1]/10 text-[#0369A1]"
+                }`}
+              >
+                <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Mô phỏng Giá bán & Lợi nhuận
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  Mô phỏng Giá bán &amp; Lợi nhuận
                 </h3>
-                <p className="text-[11px] text-slate-500">
-                  Cập nhật tức thì theo MOQ, Markup/Margin & VAT
+                <p className="text-[11px] text-[#475569]">
+                  Kéo thanh trượt để thử nhanh các kịch bản giá
                 </p>
               </div>
             </div>
+
+            {summary.netProfitUnit < 0 && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+              >
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+                />
+                <div>
+                  <p className="font-bold text-rose-700">
+                    Đang lỗ {formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-rose-700/90">
+                    Chiết khấu đang vượt quá biên lợi nhuận. Hãy giảm % chiết khấu hoặc tăng % lãi mục tiêu.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4">
               {/* MOQ */}
@@ -706,7 +744,7 @@ export function CostingWorkspace({
                       moq: Math.max(1, Number(e.target.value) || 1),
                     })
                   }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-[#0369A1] focus:ring-2 focus:ring-[#0369A1]/20 focus:outline-none"
                 />
                 <div className="mt-1.5 flex gap-1.5">
                   {[100, 500, 1000, 5000].map((preset) => (
@@ -718,7 +756,7 @@ export function CostingWorkspace({
                       }
                       className={`flex-1 rounded-lg border py-1 font-mono text-[11px] transition ${
                         simulation.moq === preset
-                          ? "border-blue-600 bg-blue-50 font-semibold text-blue-700"
+                          ? "border-[#0369A1] bg-[#0369A1]/10 font-semibold text-[#0369A1]"
                           : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -759,7 +797,7 @@ export function CostingWorkspace({
                       }
                       className={`rounded-lg px-2.5 py-2 text-left transition ${
                         simulation.formula === opt.value
-                          ? "bg-white text-blue-700 shadow-sm"
+                          ? "bg-white text-[#0369A1] shadow-xs"
                           : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
@@ -770,24 +808,42 @@ export function CostingWorkspace({
                 </div>
               </div>
 
-              {/* Target profit slider (5% - 60%) */}
+              {/* Target profit slider + number input (0% - 80%) */}
               <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
                   <label
                     htmlFor="sim-profit-slider"
                     className="font-medium text-slate-700"
                   >
                     % Lợi nhuận mục tiêu
                   </label>
-                  <span className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-sm font-bold text-blue-700">
-                    {simulation.targetProfitPercent}%
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      aria-label="Nhập % lợi nhuận mục tiêu"
+                      type="number"
+                      min={0}
+                      max={80}
+                      step={0.5}
+                      value={simulation.targetProfitPercent}
+                      onChange={(e) =>
+                        onChangeSimulation({
+                          ...simulation,
+                          targetProfitPercent: Math.max(
+                            0,
+                            Math.min(80, Number(e.target.value) || 0)
+                          ),
+                        })
+                      }
+                      className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-right font-mono text-xs font-bold tabular-nums text-[#0369A1] focus:border-[#0369A1] focus:bg-white focus:outline-none"
+                    />
+                    <span className="font-mono text-xs font-semibold text-slate-500">%</span>
+                  </div>
                 </div>
                 <input
                   id="sim-profit-slider"
                   type="range"
-                  min={5}
-                  max={60}
+                  min={0}
+                  max={80}
                   step={0.5}
                   value={simulation.targetProfitPercent}
                   onChange={(e) =>
@@ -796,14 +852,93 @@ export function CostingWorkspace({
                       targetProfitPercent: Number(e.target.value),
                     })
                   }
-                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-blue-700"
+                  className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-[#0369A1]"
                 />
                 <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400">
-                  <span>5%</span>
+                  <span>0%</span>
                   <span>20%</span>
-                  <span>35%</span>
-                  <span>50%</span>
+                  <span>40%</span>
                   <span>60%</span>
+                  <span>80%</span>
+                </div>
+              </div>
+
+              {/* Customer discount slider + number input (0% - 60%) */}
+              <div
+                className={`rounded-xl border p-3 transition-colors duration-200 ${
+                  summary.netProfitUnit < 0
+                    ? "border-rose-300 bg-rose-50/70"
+                    : "border-slate-200 bg-slate-50/60"
+                }`}
+              >
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+                  <label
+                    htmlFor="sim-discount-slider"
+                    className={`font-medium ${
+                      summary.netProfitUnit < 0
+                        ? "text-rose-800"
+                        : "text-slate-700"
+                    }`}
+                  >
+                    Chiết khấu khách hàng (%)
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <input
+                      id="sim-discount"
+                      aria-label="Nhập % chiết khấu khách hàng"
+                      type="number"
+                      min={0}
+                      max={60}
+                      step={0.5}
+                      value={simulation.discountPercent}
+                      onChange={(e) =>
+                        onChangeSimulation({
+                          ...simulation,
+                          discountPercent: Math.max(
+                            0,
+                            Math.min(60, Number(e.target.value) || 0)
+                          ),
+                        })
+                      }
+                      className={`w-16 rounded-lg border px-2 py-0.5 text-right font-mono text-xs font-bold tabular-nums focus:outline-none ${
+                        summary.netProfitUnit < 0
+                          ? "border-rose-300 bg-white text-rose-700 focus:border-rose-600"
+                          : "border-slate-200 bg-white text-slate-900 focus:border-[#0369A1]"
+                      }`}
+                    />
+                    <span className="font-mono text-xs font-semibold text-slate-500">%</span>
+                  </div>
+                </div>
+                <input
+                  id="sim-discount-slider"
+                  type="range"
+                  min={0}
+                  max={60}
+                  step={0.5}
+                  value={simulation.discountPercent}
+                  onChange={(e) =>
+                    onChangeSimulation({
+                      ...simulation,
+                      discountPercent: Number(e.target.value),
+                    })
+                  }
+                  className={`h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 ${
+                    summary.netProfitUnit < 0
+                      ? "accent-rose-600"
+                      : "accent-[#0F172A]"
+                  }`}
+                />
+                <div className="mt-1 flex items-center justify-between font-mono text-[10px]">
+                  <span className="text-slate-400">0% → 60%</span>
+                  <span
+                    className={
+                      summary.netProfitUnit < 0
+                        ? "font-semibold text-rose-700"
+                        : "text-slate-600"
+                    }
+                  >
+                    Giảm {formatMoney(summary.discountUnitAmount, quoteCurrency)}/sp
+                  </span>
                 </div>
               </div>
 
@@ -822,7 +957,7 @@ export function CostingWorkspace({
                       }
                       className={`rounded-lg border py-2 font-mono text-xs font-semibold transition ${
                         simulation.vatPercent === vat
-                          ? "border-blue-600 bg-blue-50 text-blue-700"
+                          ? "border-[#0369A1] bg-[#0369A1]/10 text-[#0369A1]"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -832,41 +967,23 @@ export function CostingWorkspace({
                 </div>
               </div>
 
-              {/* Customer discount % */}
-              <div>
-                <label
-                  htmlFor="sim-discount"
-                  className="mb-1 flex items-center justify-between text-xs font-medium text-slate-700"
-                >
-                  <span>Chiết khấu khách hàng (%)</span>
-                  <span className="font-mono text-[11px] text-rose-600">
-                    -{formatMoney(summary.discountUnitAmount, quoteCurrency)}/sp
-                  </span>
-                </label>
-                <input
-                  id="sim-discount"
-                  type="number"
-                  min={0}
-                  max={60}
-                  step={0.5}
-                  value={simulation.discountPercent}
-                  onChange={(e) =>
-                    onChangeSimulation({
-                      ...simulation,
-                      discountPercent: Math.max(
-                        0,
-                        Math.min(60, Number(e.target.value) || 0)
-                      ),
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-right font-mono text-sm tabular-nums text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
-                />
-              </div>
-
               {/* Quick summary box */}
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div
+                className={`space-y-2 rounded-xl border p-3.5 text-xs ${
+                  summary.netProfitUnit < 0
+                    ? "border-rose-200 bg-rose-50/70"
+                    : "border-slate-200 bg-slate-50"
+                }`}
+              >
                 <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                  <PackageCheck className="h-4 w-4 text-blue-600" />
+                  <PackageCheck
+                    aria-hidden="true"
+                    className={`h-4 w-4 ${
+                      summary.netProfitUnit < 0
+                        ? "text-rose-600"
+                        : "text-[#0369A1]"
+                    }`}
+                  />
                   Tóm tắt hiệu quả đơn hàng
                 </div>
                 <div className="flex justify-between">
@@ -877,20 +994,26 @@ export function CostingWorkspace({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Giá bán thực tế (sau CK):</span>
-                  <span className="font-mono font-semibold tabular-nums text-blue-700">
+                  <span className="font-mono font-semibold tabular-nums text-[#0369A1]">
                     {formatMoney(summary.netUnitSellPrice, quoteCurrency)}/sp
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Lãi ròng / 1 sản phẩm:</span>
+                  <span className="text-slate-500">
+                    {summary.netProfitUnit >= 0
+                      ? "Lãi ròng / 1 sản phẩm:"
+                      : "Trạng thái lợi nhuận:"}
+                  </span>
                   <span
-                    className={`font-mono font-semibold tabular-nums ${
+                    className={`font-mono font-bold tabular-nums ${
                       summary.netProfitUnit >= 0
                         ? "text-emerald-700"
-                        : "text-rose-600"
+                        : "text-rose-700"
                     }`}
                   >
-                    {formatMoney(summary.netProfitUnit, quoteCurrency)}
+                    {summary.netProfitUnit >= 0
+                      ? `+${formatMoney(summary.netProfitUnit, quoteCurrency)}`
+                      : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp`}
                   </span>
                 </div>
               </div>

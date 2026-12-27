@@ -119,7 +119,7 @@ dialog::backdrop {
 }
 
 .fg-glacier-bar[data-small="true"] {
-  width: min(92%, 440px);
+  width: min(95%, 540px);
   height: 42px;
   padding-right: 3px;
   padding-left: 14px;

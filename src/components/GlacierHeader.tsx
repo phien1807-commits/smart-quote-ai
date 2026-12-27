@@ -2,64 +2,51 @@
 
 import React, { useEffect, useState } from "react";
 import { Aperture, ArrowUpRight, Globe, Settings, Sparkles } from "lucide-react";
-import type { AppSettings, QuoteLanguage } from "@/types";
+import type { AppSettings, Currency, QuoteLanguage } from "@/types";
+
+export type WizardStep = 1 | 2 | 3;
 
 interface GlacierHeaderProps {
   settings: AppSettings;
+  activeStep: WizardStep;
+  onChangeStep: (step: WizardStep) => void;
+  onChangeCurrency: (currency: Currency) => void;
   onToggleLanguage: (lang: QuoteLanguage) => void;
   onOpenSettings: () => void;
 }
 
-const SECTIONS = [
-  { id: "ai-extractor", label: "Bóc tách AI" },
-  { id: "costing-engine", label: "Tính giá" },
-  { id: "quote-export", label: "Xuất BG" },
-] as const;
+const STEP_LABELS: { step: WizardStep; short: string }[] = [
+  { step: 1, short: "1. Nhập liệu" },
+  { step: 2, short: "2. Tính giá" },
+  { step: 3, short: "3. Xuất báo giá" },
+];
+
+const CURRENCIES: Currency[] = ["VND", "USD", "CNY"];
 
 export function GlacierHeader({
   settings,
+  activeStep,
+  onChangeStep,
+  onChangeCurrency,
   onToggleLanguage,
   onOpenSettings,
 }: GlacierHeaderProps) {
   const [small, setSmall] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const onScroll = () => {
-      const y = window.scrollY;
-      setSmall(y > 30);
-
-      // Track which of the 3 core sections is currently in view
-      const probe = y + window.innerHeight * 0.35;
-      let current = 0;
-      SECTIONS.forEach((sec, idx) => {
-        const el = document.getElementById(sec.id);
-        if (el && el.offsetTop <= probe) {
-          current = idx;
-        }
-      });
-      setActiveIndex(current);
+      setSmall(window.scrollY > 30);
     };
-
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleCycleNext = () => {
-    if (activeIndex >= SECTIONS.length - 1) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    const nextSec = SECTIONS[activeIndex + 1];
-    const el = document.getElementById(nextSec.id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  const handleNextStep = () => {
+    const next: WizardStep = activeStep === 3 ? 1 : ((activeStep + 1) as WizardStep);
+    onChangeStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const nextLabel =
-    activeIndex >= SECTIONS.length - 1 ? "Top" : "Next";
 
   return (
     <div className="fg-glacier-wrap print:hidden">
@@ -68,70 +55,87 @@ export function GlacierHeader({
         aria-label="Thanh điều hướng SmartQuote AI"
         className="fg-glacier-bar"
       >
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
+        <button
+          type="button"
+          onClick={() => {
+            onChangeStep(2);
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
           className="fg-glacier-brand"
-          aria-label="SmartQuote AI - Về đầu trang"
+          aria-label="SmartQuote AI"
         >
-          <Aperture size={19} className="shrink-0 text-white" />
+          <Aperture aria-hidden="true" size={18} className="shrink-0 text-white" />
           <span className="truncate font-semibold tracking-tight text-white">
             SmartQuote AI
           </span>
-          {!small && (
-            <span className="hidden rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-200 sm:inline-block">
-              {settings.quoteCurrency}
-            </span>
-          )}
-        </a>
+        </button>
 
-        {/* Quick section pills on larger screens when expanded */}
+        {/* Quick step switcher on desktop when expanded */}
         {!small && (
           <nav
-            aria-label="Điều hướng nhanh"
+            aria-label="Các bước lập báo giá"
             className="hidden items-center gap-1 lg:flex"
           >
-            {SECTIONS.map((sec, idx) => (
-              <a
-                key={sec.id}
-                href={`#${sec.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  document
-                    .getElementById(sec.id)
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            {STEP_LABELS.map((item) => (
+              <button
+                key={item.step}
+                type="button"
+                aria-current={activeStep === item.step ? "step" : undefined}
+                onClick={() => {
+                  onChangeStep(item.step);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
                 className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
-                  activeIndex === idx
+                  activeStep === item.step
                     ? "bg-white/20 text-white"
                     : "text-white/75 hover:bg-white/10 hover:text-white"
                 }`}
               >
-                {sec.label}
-              </a>
+                {item.short}
+              </button>
             ))}
           </nav>
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
-          {/* Compact Language toggle */}
+          {/* 1-Click Currency Switcher (VND / USD / CNY) */}
+          <div
+            role="group"
+            aria-label="Đơn vị tiền tệ báo giá"
+            className="inline-flex items-center rounded-lg border border-white/20 bg-white/10 p-0.5"
+          >
+            {CURRENCIES.map((cur) => (
+              <button
+                key={cur}
+                type="button"
+                aria-pressed={settings.quoteCurrency === cur}
+                onClick={() => onChangeCurrency(cur)}
+                className={`rounded-md px-1.5 py-1 font-mono text-[11px] font-semibold transition sm:px-2 ${
+                  settings.quoteCurrency === cur
+                    ? "bg-white text-[#0F172A] shadow-xs"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                {cur}
+              </button>
+            ))}
+          </div>
+
+          {/* Language Toggle */}
           <button
             type="button"
             onClick={() =>
               onToggleLanguage(settings.language === "vi" ? "vi-zh" : "vi")
             }
-            title="Chuyển ngôn ngữ xuất báo giá (Tiếng Việt / Song ngữ Việt – Trung)"
+            title="Chuyển ngôn ngữ báo giá (Tiếng Việt / Song ngữ Việt – Trung)"
             aria-label={`Ngôn ngữ báo giá: ${
               settings.language === "vi"
                 ? "Tiếng Việt"
                 : "Song ngữ Việt – Trung"
-            }. Bấm để đổi.`}
+            }`}
             className="fg-glacier-icon-btn"
           >
-            <Globe size={14} />
+            <Globe aria-hidden="true" size={14} />
             <span className="hidden sm:inline">
               {settings.language === "vi" ? "VI" : "VI–ZH"}
             </span>
@@ -147,9 +151,13 @@ export function GlacierHeader({
               !settings.apiKey ? "ring-1 ring-amber-300/70" : ""
             }`}
           >
-            <Settings size={14} />
+            <Settings aria-hidden="true" size={14} />
             {settings.apiKey ? (
-              <Sparkles size={12} className="hidden text-emerald-300 sm:inline" />
+              <Sparkles
+                aria-hidden="true"
+                size={12}
+                className="hidden text-emerald-300 sm:inline"
+              />
             ) : (
               <span className="hidden text-[10px] font-semibold text-amber-200 md:inline">
                 Key
@@ -157,19 +165,19 @@ export function GlacierHeader({
             )}
           </button>
 
-          {/* Primary Signature Glacier Cycle Button */}
+          {/* Primary Glacier Step CTA */}
           <button
             type="button"
-            onClick={handleCycleNext}
+            onClick={handleNextStep}
             className="fg-glacier-cta"
             aria-label={
-              activeIndex >= SECTIONS.length - 1
-                ? "Cuộn về đầu trang"
-                : `Chuyển tới mục ${SECTIONS[activeIndex + 1].label}`
+              activeStep === 3
+                ? "Quay lại bước 1: Nhập liệu"
+                : `Sang bước ${activeStep + 1}`
             }
           >
-            <span>{nextLabel}</span>
-            <ArrowUpRight size={14} />
+            <span>{activeStep === 3 ? "Bước 1" : "Tiếp"}</span>
+            <ArrowUpRight aria-hidden="true" size={14} />
           </button>
         </div>
       </header>
