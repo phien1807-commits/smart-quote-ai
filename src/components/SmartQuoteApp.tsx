@@ -7,7 +7,9 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { fetchLiveExchangeRates } from "@/lib/exchangeRateService";
+import { AI_PROVIDERS, fetchProviderModels } from "@/lib/geminiExtractor";
 import type {
+  AiProvider,
   AppSettings,
   CostItem,
   Currency,
@@ -140,9 +142,87 @@ export function SmartQuoteApp() {
     useState<StoredDocxTemplate | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [updatingRates, setUpdatingRates] = useState(false);
+  const [loadingModels, setLoadingModels] = useState(false);
   const [activeStep, setActiveStep] = useState<WizardStep>(2);
   const [currencyHighlighted, setCurrencyHighlighted] = useState(false);
   const currencyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const refreshModelsForProvider = async (
+    provider: AiProvider,
+    keyOverride?: string
+  ) => {
+    const key = (keyOverride ?? settings.apiKeys[provider] ?? "").trim();
+    if (!key) {
+      showToast(
+        `Chưa có API Key cho ${AI_PROVIDERS[provider].name}. Bấm nút "API Key" để nhập.`
+      );
+      setSettingsOpen(true);
+      return;
+    }
+
+    setLoadingModels(true);
+    try {
+      const models = await fetchProviderModels(provider, key);
+      setSettings((prev) => {
+        const currentSelected = prev.selectedModels[provider];
+        const stillExists = models.some((m) => m.id === currentSelected);
+        const next: AppSettings = {
+          ...prev,
+          provider,
+          discoveredModels: {
+            ...prev.discoveredModels,
+            [provider]: models,
+          },
+          selectedModels: {
+            ...prev.selectedModels,
+            [provider]: stillExists ? currentSelected : (models[0]?.id ?? ""),
+          },
+        };
+        saveSettings(next);
+        return next;
+      });
+      showToast(
+        `Đã tải ${models.length} model từ ${AI_PROVIDERS[provider].name}.`
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : `Không thể tải danh sách model từ ${AI_PROVIDERS[provider].name}.`
+      );
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  const handleChangeProvider = (provider: AiProvider) => {
+    const next: AppSettings = { ...settings, provider };
+    setSettings(next);
+    saveSettings(next);
+
+    // If this provider has an API key but no cached models yet, discover automatically
+    const key = next.apiKeys[provider]?.trim();
+    const cached = next.discoveredModels[provider] ?? [];
+    if (key && cached.length === 0) {
+      void refreshModelsForProvider(provider, key);
+    }
+  };
+
+  const handleChangeModel = (modelId: string) => {
+    const next: AppSettings = {
+      ...settings,
+      selectedModels: {
+        ...settings.selectedModels,
+        [settings.provider]: modelId,
+      },
+    };
+    setSettings(next);
+    saveSettings(next);
+  };
+
+  const handleRefreshModels = () => {
+    void refreshModelsForProvider(settings.provider);
+  };
 
   const triggerCurrencyHighlight = () => {
     setCurrencyHighlighted(true);
@@ -378,10 +458,14 @@ export function SmartQuoteApp() {
         settings={settings}
         activeStep={activeStep}
         updatingRates={updatingRates}
+        loadingModels={loadingModels}
         onRefreshRates={handleRefreshRates}
         onChangeStep={setActiveStep}
         onChangeCurrency={handleChangeCurrency}
         onToggleLanguage={handleToggleLanguage}
+        onChangeProvider={handleChangeProvider}
+        onChangeModel={handleChangeModel}
+        onRefreshModels={handleRefreshModels}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 

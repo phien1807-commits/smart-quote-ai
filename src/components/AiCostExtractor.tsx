@@ -20,7 +20,7 @@ import type {
   Currency,
   ExtractedCostDraft,
 } from "@/types";
-import { extractCostsWithGemini } from "@/lib/geminiExtractor";
+import { AI_PROVIDERS, extractCostsWithAi } from "@/lib/geminiExtractor";
 import { createId, formatFileSize } from "@/lib/format";
 
 interface AiCostExtractorProps {
@@ -58,6 +58,10 @@ export function AiCostExtractor({
   const [usedModel, setUsedModel] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<ExtractedCostDraft[]>([]);
 
+  const activeProviderCfg = AI_PROVIDERS[settings.provider];
+  const activeKey = settings.apiKeys[settings.provider] ?? "";
+  const activeModel = settings.selectedModels[settings.provider] ?? "";
+
   const handleFilesAdded = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     const next = Array.from(fileList);
@@ -76,29 +80,37 @@ export function AiCostExtractor({
   };
 
   const handleExtract = async () => {
-    if (!settings.apiKey.trim()) {
+    if (!activeKey.trim()) {
       setErrorMsg(
-        "Chưa có Gemini API Key. Vui lòng mở Cài đặt để nhập API Key của bạn."
+        `Chưa có API Key cho ${activeProviderCfg.name}. Vui lòng mở Cài đặt (nút API Key trên Header) để nhập.`
       );
       onOpenSettings();
       return;
     }
 
+    if (!activeModel.trim()) {
+      setErrorMsg(
+        `Chưa có Model cho ${activeProviderCfg.name}. Vui lòng bấm "Làm mới Model" trên thanh Header rồi chọn model.`
+      );
+      return;
+    }
+
     setLoading(true);
     setErrorMsg(null);
-    setStatusMsg("Đang khởi chạy AI bóc tách chi phí...");
+    setStatusMsg(`Đang khởi chạy bóc tách bằng ${activeModel}...`);
     setUsedModel(null);
 
     try {
-      const result = await extractCostsWithGemini({
-        apiKey: settings.apiKey,
-        preferredModel: settings.defaultModel,
+      const result = await extractCostsWithAi({
+        provider: settings.provider,
+        apiKey: activeKey,
+        modelId: activeModel,
         files,
         pastedText,
         onStatus: (msg) => setStatusMsg(msg),
       });
       setDrafts(result.items);
-      setUsedModel(result.usedModel);
+      setUsedModel(`${AI_PROVIDERS[result.usedProvider].name} / ${result.usedModel}`);
       setStatusMsg(
         result.items.length > 0
           ? `Đã bóc tách thành công ${result.items.length} hạng mục bằng ${result.usedModel}.`
@@ -108,7 +120,7 @@ export function AiCostExtractor({
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : "Đã xảy ra lỗi khi gọi Gemini API."
+          : "Đã xảy ra lỗi khi gọi API bóc tách chi phí."
       );
       setStatusMsg(null);
     } finally {

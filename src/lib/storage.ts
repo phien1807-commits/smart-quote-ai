@@ -15,8 +15,25 @@ const TEMPLATE_STORE = "docx_templates";
 const ACTIVE_TEMPLATE_ID = "company_active_template";
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  apiKey: "",
-  defaultModel: "gemini-2.5-flash",
+  provider: "gemini",
+  apiKeys: {
+    gemini: "",
+    groq: "",
+    openai: "",
+    openrouter: "",
+  },
+  selectedModels: {
+    gemini: "",
+    groq: "",
+    openai: "",
+    openrouter: "",
+  },
+  discoveredModels: {
+    gemini: [],
+    groq: [],
+    openai: [],
+    openrouter: [],
+  },
   exchangeRates: {
     USD: 25450,
     CNY: 3520,
@@ -96,10 +113,33 @@ export function loadSettings(): AppSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<AppSettings>;
+    const parsed = JSON.parse(raw) as Partial<AppSettings> & {
+      apiKey?: string;
+    };
+
+    const migratedGeminiKey =
+      parsed.apiKeys?.gemini ?? (typeof parsed.apiKey === "string" ? parsed.apiKey : "");
+
     return {
       ...DEFAULT_SETTINGS,
-      ...parsed,
+      provider: parsed.provider ?? "gemini",
+      quoteCurrency: parsed.quoteCurrency ?? DEFAULT_SETTINGS.quoteCurrency,
+      language: parsed.language ?? DEFAULT_SETTINGS.language,
+      ratesUpdatedAt: parsed.ratesUpdatedAt,
+      ratesSource: parsed.ratesSource,
+      apiKeys: {
+        ...DEFAULT_SETTINGS.apiKeys,
+        ...(parsed.apiKeys ?? {}),
+        gemini: migratedGeminiKey,
+      },
+      selectedModels: {
+        ...DEFAULT_SETTINGS.selectedModels,
+        ...(parsed.selectedModels ?? {}),
+      },
+      discoveredModels: {
+        ...DEFAULT_SETTINGS.discoveredModels,
+        ...(parsed.discoveredModels ?? {}),
+      },
       exchangeRates: {
         ...DEFAULT_SETTINGS.exchangeRates,
         ...(parsed.exchangeRates ?? {}),

@@ -98,11 +98,11 @@ const GLOSSARY_ITEMS: { term: string; simple: string; example: string }[] = [
       "Có dạng chuỗi ký tự bắt đầu bằng \"AIzaSy...\". Bạn nhập 1 lần ở nút bánh răng trên thanh Header.",
   },
   {
-    term: "Retry & Auto-Fallback (Lỗi 503 / 429)",
+    term: "Tự động tải Model (Dynamic Model Discovery)",
     simple:
-      "Khi máy chủ AI tạm thời quá tải (lỗi 503) hoặc bị giới hạn tốc độ (lỗi 429), app sẽ tự động thử lại 3 lần (chờ 2s, 4s, 8s) và tự chuyển sang model Gemini dự phòng khác để bạn không phải bấm tay lại.",
+      "Thay vì cố định tên model, app gọi thẳng API của Provider bạn chọn (Google Gemini v1beta, Groq, OpenAI, OpenRouter) để lấy toàn bộ danh sách model thực tế mà API Key của bạn được quyền sử dụng.",
     example:
-      "Chuỗi dự phòng: gemini-2.5-flash → gemini-2.0-flash → gemini-flash-latest.",
+      "Bấm \"API Key\" trên Header để nhập khóa → bấm \"Làm mới Model\" → chọn đúng model bạn muốn dùng trên dropdown.",
   },
   {
     term: "localStorage & IndexedDB (Lưu cục bộ trên trình duyệt)",

@@ -14,10 +14,16 @@ export type ShippingMode = "per_unit" | "per_batch";
 
 export type WarehousingMode = "duration" | "fixed_percent";
 
-export type GeminiModel =
-  | "gemini-2.5-flash"
-  | "gemini-2.0-flash"
-  | "gemini-flash-latest";
+export type AiProvider = "gemini" | "groq" | "openai" | "openrouter";
+
+export interface DynamicModelOption {
+  id: string;
+  label: string;
+}
+
+export type ProviderApiKeys = Record<AiProvider, string>;
+export type ProviderSelectedModels = Record<AiProvider, string>;
+export type ProviderModelCache = Record<AiProvider, DynamicModelOption[]>;
 
 export interface ExchangeRates {
   USD: number; // 1 USD -> VND
@@ -25,8 +31,10 @@ export interface ExchangeRates {
 }
 
 export interface AppSettings {
-  apiKey: string;
-  defaultModel: GeminiModel;
+  provider: AiProvider;
+  apiKeys: ProviderApiKeys;
+  selectedModels: ProviderSelectedModels;
+  discoveredModels: ProviderModelCache;
   exchangeRates: ExchangeRates;
   ratesUpdatedAt?: string;
   ratesSource?: string;
