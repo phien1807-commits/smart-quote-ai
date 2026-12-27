@@ -35,6 +35,8 @@ interface CostingWorkspaceProps {
   quoteCurrency: Currency;
   rates: ExchangeRates;
   masterCosts: MasterCostRecord[];
+  productUnit: string;
+  onChangeProductUnit: (unit: string) => void;
   onChangeItems: (items: CostItem[]) => void;
   onChangeSimulation: (sim: SimulationParams) => void;
   onSaveToMaster: (item: CostItem) => void;
@@ -91,11 +93,15 @@ export function CostingWorkspace({
   quoteCurrency,
   rates,
   masterCosts,
+  productUnit,
+  onChangeProductUnit,
   onChangeItems,
   onChangeSimulation,
   onSaveToMaster,
 }: CostingWorkspaceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const unitLabel = productUnit.trim() || "Mét";
+  const unitLower = unitLabel.toLowerCase();
 
   // Excel-like Enter key navigation across inputs in the costing tables
   const handleGridKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -191,13 +197,37 @@ export function CostingWorkspace({
     >
       {/* Top Ledger Figures Strip + Cost Share Bar */}
       <div className="overflow-hidden rounded-xl border border-[#DDD8CE] bg-white">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DDD8CE] px-5 py-3.5">
-          <h1
-            id="costing-engine-heading"
-            className="ts-title text-lg text-[#171614]"
-          >
-            Bảng chiết tính giá thành
-          </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDD8CE] px-5 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1
+              id="costing-engine-heading"
+              className="ts-title text-lg text-[#171614]"
+            >
+              Bảng chiết tính giá thành
+            </h1>
+            <div
+              role="group"
+              aria-label="Đơn vị tính giá"
+              className="inline-flex items-center gap-1 rounded-lg border border-[#DDD8CE] bg-[#F6F4EF] p-0.5 text-xs"
+            >
+              <span className="px-2 text-[11px] text-[#5C5852]">Tính theo:</span>
+              {["Mét", "Cuộn", "Yard", "Kg"].map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  aria-pressed={unitLower === u.toLowerCase()}
+                  onClick={() => onChangeProductUnit(u)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                    unitLower === u.toLowerCase()
+                      ? "bg-[#14534B] text-white"
+                      : "text-[#5C5852] hover:text-[#171614]"
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+          </div>
           <span className="text-xs text-[#5C5852]">
             Nhấn{" "}
             <kbd className="rounded border border-[#DDD8CE] bg-[#F6F4EF] px-1.5 py-0.5 font-mono text-[11px] text-[#171614]">
@@ -207,7 +237,7 @@ export function CostingWorkspace({
             <kbd className="rounded border border-[#DDD8CE] bg-[#F6F4EF] px-1.5 py-0.5 font-mono text-[11px] text-[#171614]">
               Enter
             </kbd>{" "}
-            để di chuyển giữa các ô
+            để di chuyển ô
           </span>
         </div>
 
@@ -219,22 +249,24 @@ export function CostingWorkspace({
               {formatMoney(summary.totalBatchCost, quoteCurrency)}
             </p>
             <p className="mt-0.5 text-[11px] text-[#5C5852]">
-              MOQ {summary.moq.toLocaleString("vi-VN")} sp
+              MOQ {summary.moq.toLocaleString("vi-VN")} {unitLower}
             </p>
           </div>
 
           <div className="px-5 py-4">
-            <p className="text-xs text-[#5C5852]">Giá vốn / 1 sản phẩm</p>
+            <p className="text-xs text-[#5C5852]">Giá vốn / 1 {unitLower}</p>
             <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#171614]">
               {formatMoney(summary.unitCost, quoteCurrency)}
             </p>
             <p className="mt-0.5 text-[11px] text-[#5C5852]">
-              Đơn vị {quoteCurrency}
+              {simulation.pricingTerm} · {quoteCurrency}
             </p>
           </div>
 
           <div className="px-5 py-4">
-            <p className="text-xs text-[#5C5852]">Giá bán đề xuất / sp</p>
+            <p className="text-xs text-[#5C5852]">
+              Giá bán {simulation.pricingTerm} / 1 {unitLower}
+            </p>
             <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#14534B]">
               {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
             </p>
@@ -272,7 +304,7 @@ export function CostingWorkspace({
               )}
               {summary.netProfitUnit >= 0
                 ? "Lợi nhuận ròng dự kiến"
-                : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp`}
+                : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/${unitLower}`}
             </p>
             <p
               className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
@@ -438,7 +470,7 @@ export function CostingWorkspace({
                           </th>
                         )}
                         <th className="w-28 px-2 py-2 text-right font-semibold">
-                          1 SP ({quoteCurrency})
+                          1 {unitLabel} ({quoteCurrency})
                         </th>
                         <th className="w-32 px-3 py-2 text-right font-semibold">
                           Cả lô ({quoteCurrency})
@@ -693,7 +725,7 @@ export function CostingWorkspace({
                 />
                 <div>
                   <p className="font-bold text-rose-700">
-                    Đang lỗ {formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp
+                    Đang lỗ {formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/{unitLower}
                   </p>
                   <p className="mt-0.5 text-[11px] text-rose-700/90">
                     Chiết khấu đang vượt quá biên lợi nhuận. Hãy giảm % chiết khấu hoặc tăng % lãi mục tiêu.
@@ -1078,19 +1110,19 @@ export function CostingWorkspace({
                 <div className="flex justify-between">
                   <span className="text-slate-500">Giá bán gốc (trước CK):</span>
                   <span className="font-mono tabular-nums text-slate-800">
-                    {formatMoney(summary.baseUnitSellPrice, quoteCurrency)}/sp
+                    {formatMoney(summary.baseUnitSellPrice, quoteCurrency)}/{unitLower}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Giá bán thực tế (sau CK):</span>
-                  <span className="font-mono font-semibold tabular-nums text-[#0369A1]">
-                    {formatMoney(summary.netUnitSellPrice, quoteCurrency)}/sp
+                  <span className="font-mono font-semibold tabular-nums text-[#14534B]">
+                    {formatMoney(summary.netUnitSellPrice, quoteCurrency)}/{unitLower}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">
                     {summary.netProfitUnit >= 0
-                      ? "Lãi ròng / 1 sản phẩm:"
+                      ? `Lãi ròng / 1 ${unitLower}:`
                       : "Trạng thái lợi nhuận:"}
                   </span>
                   <span
@@ -1102,7 +1134,7 @@ export function CostingWorkspace({
                   >
                     {summary.netProfitUnit >= 0
                       ? `+${formatMoney(summary.netProfitUnit, quoteCurrency)}`
-                      : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp`}
+                      : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/${unitLower}`}
                   </span>
                 </div>
               </div>

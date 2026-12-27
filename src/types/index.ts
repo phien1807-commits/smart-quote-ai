@@ -97,10 +97,11 @@ export interface QuoteCustomerInfo {
   productNameZh: string;
   yarnSpec: string; // Quy cách sợi
   fabricComposition: string; // Thành phần vải
-  fabricWeight: string; // Trọng lượng vải (GSM)
+  fabricWidth: string; // Khổ vải (tách riêng với khối lượng)
+  fabricWeight: string; // Khối lượng / Trọng lượng vải (GSM)
   finishingDetails: string; // Mô tả hậu chỉnh lý (giặt nhuộm, cầm màu...)
-  productSpec: string; // Quy cách tổng hợp / Khổ vải
-  productUnit: string; // ĐVT (mét, yard, kg...)
+  productSpec: string; // Quy cách tổng hợp
+  productUnit: string; // ĐVT (Mét, Cuộn, Yard, Kg...)
   notes: string;
   senderCompany: string;
   senderContact: string;
@@ -150,6 +151,7 @@ export interface CustomerQuoteLineItem {
   name: string;
   yarnSpec: string;
   fabricComposition: string;
+  fabricWidth: string;
   fabricWeight: string;
   finishingLabel: string;
   pricingTerm: PricingTerm;

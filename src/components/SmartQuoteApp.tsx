@@ -145,6 +145,7 @@ function createDefaultCustomer(): QuoteCustomerInfo {
     productNameZh: "弹力色丁面料",
     yarnSpec: "75D×100D (Sợi dọc Poly 75D + Sợi ngang Poly/Spandex)",
     fabricComposition: "97% Polyester, 3% Spandex",
+    fabricWidth: "150 cm",
     fabricWeight: "185 GSM",
     finishingDetails: "Giặt mềm, cầm màu, định hình nhiệt chống co rút",
     productSpec: "Khổ 150cm",
@@ -558,6 +559,10 @@ export function SmartQuoteApp() {
               quoteCurrency={settings.quoteCurrency}
               rates={settings.exchangeRates}
               masterCosts={masterCosts}
+              productUnit={customer.productUnit}
+              onChangeProductUnit={(unit) =>
+                setCustomer((prev) => ({ ...prev, productUnit: unit }))
+              }
               onChangeItems={setItems}
               onChangeSimulation={setSimulation}
               onSaveToMaster={handleSaveItemToMaster}
@@ -622,6 +627,7 @@ export function SmartQuoteApp() {
       <StickySummaryBar
         summary={summary}
         quoteCurrency={settings.quoteCurrency}
+        productUnit={customer.productUnit}
         activeStep={activeStep}
         onGoToExport={handleStickyExportClick}
       />

@@ -321,6 +321,7 @@ export function buildSanitizedQuotePayload(
     customer.fabricComposition.trim()
       ? `TP: ${customer.fabricComposition.trim()}`
       : "",
+    customer.fabricWidth.trim() ? `Khổ: ${customer.fabricWidth.trim()}` : "",
     customer.fabricWeight.trim() ? customer.fabricWeight.trim() : "",
     finishingLabel,
   ]
@@ -350,6 +351,7 @@ export function buildSanitizedQuotePayload(
         name: displayName,
         yarnSpec: customer.yarnSpec.trim() || "-",
         fabricComposition: customer.fabricComposition.trim() || "-",
+        fabricWidth: customer.fabricWidth.trim() || "-",
         fabricWeight: customer.fabricWeight.trim() || "-",
         finishingLabel,
         pricingTerm: simulation.pricingTerm,

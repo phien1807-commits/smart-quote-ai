@@ -196,17 +196,23 @@ export function QuoteExportPanel({
     }
   };
 
-  const handleExportExcel = () => {
-    const blob = generateInternalAndQuoteExcel({
-      items,
-      simulation,
-      summary,
-      rates,
-      customer,
-      sanitizedQuote,
-    });
-    const safeNo = (customer.quoteNo || "ChietTinh").replace(/[^\w-]/g, "_");
-    downloadBlob(blob, `${safeNo}_GiaVon_BaoGia.xlsx`);
+  const handleExportExcel = async () => {
+    try {
+      const blob = await generateInternalAndQuoteExcel({
+        items,
+        simulation,
+        summary,
+        rates,
+        customer,
+        sanitizedQuote,
+      });
+      const safeNo = (customer.quoteNo || "BaoGiaVai").replace(/[^\w-]/g, "_");
+      downloadBlob(blob, `${safeNo}_BaoGia_ChietTinh.xlsx`);
+    } catch (err) {
+      setTemplateError(
+        err instanceof Error ? err.message : "Lỗi xuất file Excel (.xlsx)."
+      );
+    }
   };
 
   const handlePrintPdf = () => {
@@ -373,7 +379,25 @@ export function QuoteExportPanel({
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#171614]">
-                  Trọng lượng vải (GSM)
+                  Khổ vải (tách riêng)
+                </label>
+                <input
+                  type="text"
+                  value={customer.fabricWidth}
+                  onChange={(e) =>
+                    onChangeCustomer({
+                      ...customer,
+                      fabricWidth: e.target.value,
+                    })
+                  }
+                  placeholder="VD: 150 cm"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Khối lượng / Trọng lượng (GSM)
                 </label>
                 <input
                   type="text"
@@ -389,17 +413,37 @@ export function QuoteExportPanel({
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#171614]">
-                  Đơn vị tính (ĐVT)
-                </label>
+              <div className="sm:col-span-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                  <label className="text-xs font-medium text-[#171614]">
+                    Đơn vị tính giá (trên 1 mét hay 1 cuộn)
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {["Mét", "Cuộn", "Yard", "Kg"].map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() =>
+                          onChangeCustomer({ ...customer, productUnit: u })
+                        }
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                          customer.productUnit.toLowerCase() === u.toLowerCase()
+                            ? "border-[#14534B] bg-[#14534B]/10 text-[#14534B]"
+                            : "border-[#DDD8CE] bg-[#F6F4EF] text-[#5C5852] hover:text-[#171614]"
+                        }`}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={customer.productUnit}
                   onChange={(e) =>
                     onChangeCustomer({ ...customer, productUnit: e.target.value })
                   }
-                  placeholder="Mét / Yard / Kg"
+                  placeholder="Mét / Cuộn / Yard / Kg"
                   className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
@@ -897,7 +941,8 @@ export function QuoteExportPanel({
                     <div className="font-semibold text-slate-900">{item.name}</div>
                     <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
                       <div>Quy cách sợi: {item.yarnSpec}</div>
-                      <div>Thành phần: {item.fabricComposition} · Trọng lượng: {item.fabricWeight}</div>
+                      <div>Thành phần: {item.fabricComposition}</div>
+                      <div>Khổ vải: {item.fabricWidth} · Khối lượng: {item.fabricWeight}</div>
                       <div>Hậu chỉnh lý: {item.finishingLabel}</div>
                     </div>
                   </td>

@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/format";
 interface StickySummaryBarProps {
   summary: CostingSummary;
   quoteCurrency: Currency;
+  productUnit: string;
   activeStep: WizardStep;
   onGoToExport: () => void;
 }
@@ -16,11 +17,13 @@ interface StickySummaryBarProps {
 export function StickySummaryBar({
   summary,
   quoteCurrency,
+  productUnit,
   activeStep,
   onGoToExport,
 }: StickySummaryBarProps) {
   const isLoss = summary.netProfitUnit < 0;
   const lossPerUnit = Math.abs(summary.netProfitUnit);
+  const unitLower = (productUnit.trim() || "Mét").toLowerCase();
 
   return (
     <div
@@ -36,7 +39,7 @@ export function StickySummaryBar({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
           <div>
             <span className="block text-[11px] text-[#5C5852]">
-              Giá vốn / sp
+              Giá vốn / 1 {unitLower}
             </span>
             <span className="font-mono text-sm font-semibold tabular-nums text-[#171614]">
               {formatMoney(summary.unitCost, quoteCurrency)}
@@ -47,12 +50,12 @@ export function StickySummaryBar({
 
           <div>
             <span className="block text-[11px] text-[#5C5852]">
-              Giá bán đề xuất
+              Giá bán {summary.pricingTerm} / 1 {unitLower}
             </span>
             <span className="font-mono text-sm font-semibold tabular-nums text-[#14534B]">
               {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
               <span className="ml-1 font-sans text-[11px] font-normal text-[#5C5852]">
-                /sp
+                /{unitLower}
               </span>
             </span>
           </div>
@@ -66,7 +69,7 @@ export function StickySummaryBar({
             >
               <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span className="font-mono tabular-nums">
-                Đang lỗ {formatMoney(lossPerUnit, quoteCurrency)}/sp
+                Đang lỗ {formatMoney(lossPerUnit, quoteCurrency)}/{unitLower}
               </span>
               <span className="hidden font-mono text-[11px] sm:inline">
                 ({summary.actualMarginPercent.toFixed(1)}%)
@@ -80,7 +83,7 @@ export function StickySummaryBar({
               <span className="font-mono text-sm font-semibold tabular-nums text-[#15803D]">
                 {summary.actualMarginPercent.toFixed(1)}%
                 <span className="ml-1.5 hidden text-xs font-normal text-[#5C5852] sm:inline">
-                  (+{formatMoney(summary.netProfitUnit, quoteCurrency)}/sp)
+                  (+{formatMoney(summary.netProfitUnit, quoteCurrency)}/{unitLower})
                 </span>
               </span>
             </div>
