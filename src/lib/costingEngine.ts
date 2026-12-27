@@ -125,6 +125,12 @@ export function calculateCostingSummary(
   rates: ExchangeRates
 ): CostingSummary {
   const safeMoq = Math.max(1, Math.round(Number(simulation.moq) || 1));
+  const pricingTerm = simulation.pricingTerm ?? "FOB";
+  const finishingType = simulation.finishingType ?? "regular";
+  const swatchPct =
+    finishingType === "swatch"
+      ? Math.max(0, Number(simulation.swatchSurchargePercent) || 0)
+      : 0;
 
   const totals: Record<CostCategory, { batch: number; unit: number }> = {
     raw_material: { batch: 0, unit: 0 },
@@ -133,7 +139,7 @@ export function calculateCostingSummary(
     warehousing: { batch: 0, unit: 0 },
   };
 
-  // Pass 1: raw_material, processing, shipping
+  // Pass 1: raw_material (Sợi), processing (Dệt/Nhuộm/Hóa chất/Hậu chỉnh lý), shipping (Vận chuyển FOB)
   for (const item of items) {
     if (item.category === "warehousing") continue;
     const { batchAmount, unitAmount } = calculateItemLineCost(
@@ -146,10 +152,18 @@ export function calculateCostingSummary(
     totals[item.category].unit += unitAmount;
   }
 
-  const baseBatchSubtotal =
-    totals.raw_material.batch + totals.processing.batch + totals.shipping.batch;
+  // Swatch surcharge applies on dyeing/finishing (processing) cost
+  const swatchSurchargeBatch = totals.processing.batch * (swatchPct / 100);
+  const swatchSurchargeUnit = swatchSurchargeBatch / safeMoq;
+  totals.processing.batch += swatchSurchargeBatch;
+  totals.processing.unit += swatchSurchargeUnit;
 
-  // Pass 2: warehousing (may depend on baseBatchSubtotal for fixed_percent mode)
+  const baseBatchSubtotal =
+    totals.raw_material.batch +
+    totals.processing.batch +
+    (pricingTerm === "FOB" ? totals.shipping.batch : 0);
+
+  // Pass 2: warehousing & machinery depreciation
   for (const item of items) {
     if (item.category !== "warehousing") continue;
     const { batchAmount, unitAmount } = calculateItemLineCost(
@@ -163,11 +177,16 @@ export function calculateCostingSummary(
     totals.warehousing.unit += unitAmount;
   }
 
-  const totalBatchCost =
+  // Always compute both EXW (factory gate, excluding shipping) and FOB (including shipping)
+  const exwBatchCost =
     totals.raw_material.batch +
     totals.processing.batch +
-    totals.shipping.batch +
     totals.warehousing.batch;
+  const fobBatchCost = exwBatchCost + totals.shipping.batch;
+
+  const totalBatchCost = pricingTerm === "FOB" ? fobBatchCost : exwBatchCost;
+  const exwUnitCost = exwBatchCost / safeMoq;
+  const fobUnitCost = fobBatchCost / safeMoq;
   const unitCost = totalBatchCost / safeMoq;
 
   const breakdown = {} as Record<CostCategory, CategoryBreakdown>;
@@ -178,30 +197,51 @@ export function calculateCostingSummary(
     "warehousing",
   ];
   for (const cat of categories) {
+    const includedBatch =
+      cat === "shipping" && pricingTerm === "EXW" ? 0 : totals[cat].batch;
     breakdown[cat] = {
       category: cat,
       batchAmount: totals[cat].batch,
       unitAmount: totals[cat].unit,
       percent:
-        totalBatchCost > 0 ? (totals[cat].batch / totalBatchCost) * 100 : 0,
+        totalBatchCost > 0 ? (includedBatch / totalBatchCost) * 100 : 0,
     };
   }
 
-  const targetPct = Math.max(0, Math.min(95, Number(simulation.targetProfitPercent) || 0));
-  const discountPct = Math.max(0, Math.min(90, Number(simulation.discountPercent) || 0));
+  const targetPct = Math.max(
+    0,
+    Math.min(95, Number(simulation.targetProfitPercent) || 0)
+  );
+  const discountPct = Math.max(
+    0,
+    Math.min(90, Number(simulation.discountPercent) || 0)
+  );
   const vatPct = simulation.vatPercent;
+
+  const computeNetSellFromCost = (cost: number) => {
+    let base = cost;
+    if (simulation.formula === "markup") {
+      base = cost * (1 + targetPct / 100);
+    } else {
+      const denom = Math.max(0.05, 1 - targetPct / 100);
+      base = cost / denom;
+    }
+    return Math.max(0, base * (1 - discountPct / 100));
+  };
 
   let baseUnitSellPrice = unitCost;
   if (simulation.formula === "markup") {
     baseUnitSellPrice = unitCost * (1 + targetPct / 100);
   } else {
-    // Margin: Cost / (1 - margin%)
     const denom = Math.max(0.05, 1 - targetPct / 100);
     baseUnitSellPrice = unitCost / denom;
   }
 
   const discountUnitAmount = baseUnitSellPrice * (discountPct / 100);
   const netUnitSellPrice = Math.max(0, baseUnitSellPrice - discountUnitAmount);
+
+  const exwUnitSellPrice = computeNetSellFromCost(exwUnitCost);
+  const fobUnitSellPrice = computeNetSellFromCost(fobUnitCost);
 
   const subtotalBeforeVat = netUnitSellPrice * safeMoq;
   const vatAmount = subtotalBeforeVat * (vatPct / 100);
@@ -217,9 +257,17 @@ export function calculateCostingSummary(
   return {
     moq: safeMoq,
     currency: targetCurrency,
+    pricingTerm,
+    finishingType,
+    swatchSurchargeBatch,
+    swatchSurchargeUnit,
     breakdown,
     totalBatchCost,
     unitCost,
+    exwUnitCost,
+    fobUnitCost,
+    exwUnitSellPrice,
+    fobUnitSellPrice,
     baseUnitSellPrice,
     discountUnitAmount,
     netUnitSellPrice,
@@ -235,7 +283,7 @@ export function calculateCostingSummary(
 
 /**
  * Builds a strictly sanitized customer-facing quotation payload.
- * Internal costs, wastage %, warehousing overhead, and profit margins are NEVER included.
+ * Internal costs, wastage %, depreciation, and profit margins are NEVER included.
  */
 export function buildSanitizedQuotePayload(
   customer: QuoteCustomerInfo,
@@ -246,12 +294,15 @@ export function buildSanitizedQuotePayload(
   const displayName =
     language === "vi-zh" && customer.productNameZh.trim()
       ? `${customer.productName.trim()} / ${customer.productNameZh.trim()}`
-      : customer.productName.trim() || "Sản phẩm báo giá";
+      : customer.productName.trim() || "Vải thành phẩm";
 
-  const roundedUnitPrice =
-    summary.currency === "VND"
-      ? Math.round(summary.netUnitSellPrice)
-      : Number(summary.netUnitSellPrice.toFixed(2));
+  const roundPrice = (v: number) =>
+    summary.currency === "VND" ? Math.round(v) : Number(v.toFixed(2));
+
+  const roundedUnitPrice = roundPrice(summary.netUnitSellPrice);
+  const roundedExw = roundPrice(summary.exwUnitSellPrice);
+  const roundedFob = roundPrice(summary.fobUnitSellPrice);
+
   const subtotal = roundedUnitPrice * summary.moq;
   const vatAmount =
     summary.currency === "VND"
@@ -259,9 +310,28 @@ export function buildSanitizedQuotePayload(
       : Number((subtotal * (simulation.vatPercent / 100)).toFixed(2));
   const grandTotal = subtotal + vatAmount;
 
+  const finishingPrefix =
+    simulation.finishingType === "swatch" ? "Swatch" : "Regular";
+  const finishingLabel = customer.finishingDetails.trim()
+    ? `${finishingPrefix} — ${customer.finishingDetails.trim()}`
+    : finishingPrefix;
+
+  const combinedSpec = [
+    customer.yarnSpec.trim() ? `Sợi: ${customer.yarnSpec.trim()}` : "",
+    customer.fabricComposition.trim()
+      ? `TP: ${customer.fabricComposition.trim()}`
+      : "",
+    customer.fabricWeight.trim() ? customer.fabricWeight.trim() : "",
+    finishingLabel,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
   return {
     language,
     currency: summary.currency,
+    pricingTerm: simulation.pricingTerm,
+    finishingType: simulation.finishingType,
     customerName: customer.companyName.trim(),
     contactPerson: customer.contactPerson.trim(),
     quoteNo: customer.quoteNo.trim(),
@@ -275,12 +345,23 @@ export function buildSanitizedQuotePayload(
     items: [
       {
         index: 1,
+        productCode: customer.productCode.trim() || "-",
+        companyCode: customer.companyCode.trim() || "-",
         name: displayName,
-        spec: customer.productSpec.trim() || "-",
-        unit: customer.productUnit.trim() || "Cái",
+        yarnSpec: customer.yarnSpec.trim() || "-",
+        fabricComposition: customer.fabricComposition.trim() || "-",
+        fabricWeight: customer.fabricWeight.trim() || "-",
+        finishingLabel,
+        pricingTerm: simulation.pricingTerm,
+        spec: combinedSpec || customer.productSpec.trim() || "-",
+        unit: customer.productUnit.trim() || "Mét",
         quantity: summary.moq,
+        exwUnitPrice: roundedExw,
+        fobUnitPrice: roundedFob,
         unitPrice: roundedUnitPrice,
         totalPrice: subtotal,
+        quoteDate: customer.quoteDate,
+        validUntil: customer.validUntil,
         note: customer.notes.trim() || "",
       },
     ],

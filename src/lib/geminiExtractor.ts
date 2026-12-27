@@ -321,17 +321,17 @@ export interface ExtractCostsResult {
   usedProvider: AiProvider;
 }
 
-const SYSTEM_PROMPT = `Bạn là chuyên gia bóc tách chi phí đầu vào (Landed Cost) cho doanh nghiệp sản xuất & thương mại Việt Nam - Trung Quốc.
+const SYSTEM_PROMPT = `Bạn là chuyên gia bóc tách chi phí đầu vào ngành Vải / Dệt Nhuộm (Textile Landed Cost) cho doanh nghiệp sản xuất & thương mại Việt Nam - Trung Quốc.
 Hãy phân tích tất cả hình ảnh hóa đơn/bảng giá, file PDF, bảng tính Excel/CSV hoặc tin nhắn Zalo/WeChat được cung cấp và trích xuất danh sách các hạng mục chi phí đầu vào.
 
 Chỉ trả về MỘT MẢNG JSON hợp lệ (không kèm giải thích ngoài JSON), mỗi phần tử có đúng 7 trường:
-- "name": string (Tên nguyên liệu / dịch vụ)
+- "name": string (Tên hạng mục chi phí: loại sợi, công dệt, nhuộm, hóa chất, phụ liệu cầm màu, khấu hao máy móc, vận chuyển...)
 - "category": một trong 4 giá trị chính xác:
-  + "raw_material": Nguyên vật liệu thô, linh kiện, phụ liệu, bao bì trực tiếp.
-  + "processing": Chi phí gia công, in ấn, lắp ráp, thành phẩm thuê ngoài.
-  + "shipping": Cước vận chuyển, logistics, khai hải quan, nâng hạ container.
-  + "warehousing": Lưu kho, đóng gói phụ, bảo quản, quản lý chung, chi phí khác.
-- "unit": string (Đơn vị tính: kg, cái, mét, chuyến, ngày...)
+  + "raw_material": Giá sợi (sợi dọc, sợi ngang, sợi Cotton/Linen/Poly/Spandex...), nguyên liệu đầu vào.
+  + "processing": Giá dệt, giá nhuộm, hóa chất nhuộm, phụ liệu giữ màu/cầm màu, chi phí giặt nhuộm & hậu chỉnh lý (Regular / Swatch).
+  + "shipping": Giá vận chuyển, cước logistics, khai hải quan, phí ra cảng FOB.
+  + "warehousing": Chi phí khấu hao máy móc (máy dệt, máy nhuộm), lưu kho, đóng gói, quản lý chung.
+- "unit": string (Đơn vị tính: kg, mét, yard, lô, chuyến, ngày...)
 - "quantity": number (Định mức / số lượng, mặc định 1 nếu không nêu rõ)
 - "unit_price": number (Đơn giá gốc dạng số thuần, không ký tự tiền tệ hay dấu phẩy)
 - "currency": "VND" | "USD" | "CNY" (RMB/NDT/元/¥ → "CNY", $/USD → "USD", mặc định "VND")

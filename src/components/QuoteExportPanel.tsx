@@ -33,6 +33,7 @@ import {
   saveDocxTemplateToIDB,
 } from "@/lib/storage";
 import {
+  addDaysToDateISO,
   downloadBlob,
   formatDateVN,
   formatFileSize,
@@ -252,25 +253,75 @@ export function QuoteExportPanel({
             </h3>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Tên sản phẩm / Dịch vụ hiển thị trên báo giá (Tiếng Việt)
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Mã sản phẩm
                 </label>
+                <input
+                  type="text"
+                  value={customer.productCode}
+                  onChange={(e) =>
+                    onChangeCustomer({ ...customer, productCode: e.target.value })
+                  }
+                  placeholder="VD: SAT-2026-01"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 font-mono text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Mã công ty
+                </label>
+                <input
+                  type="text"
+                  value={customer.companyCode}
+                  onChange={(e) =>
+                    onChangeCustomer({ ...customer, companyCode: e.target.value })
+                  }
+                  placeholder="VD: CMP-VN08"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 font-mono text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                  <label className="text-xs font-medium text-[#171614]">
+                    Tên sản phẩm (Loại vải)
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {["Vải Satin", "Vải Linen", "Vải Plain"].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() =>
+                          onChangeCustomer({ ...customer, productName: preset })
+                        }
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                          customer.productName === preset
+                            ? "border-[#14534B] bg-[#14534B]/10 text-[#14534B]"
+                            : "border-[#DDD8CE] bg-[#F6F4EF] text-[#5C5852] hover:text-[#171614]"
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <input
                   type="text"
                   value={customer.productName}
                   onChange={(e) =>
                     onChangeCustomer({ ...customer, productName: e.target.value })
                   }
-                  placeholder="VD: Hộp đựng thực phẩm nhựa PP cao cấp in logo"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                  placeholder="VD: Vải Satin / Vải Linen / Vải Plain..."
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               {isBilingual && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Tên sản phẩm tiếng Trung (品名 - chế độ Song ngữ Việt – Trung)
+                  <label className="mb-1 block text-xs font-medium text-[#171614]">
+                    Tên sản phẩm tiếng Trung (品名 - Song ngữ Việt – Trung)
                   </label>
                   <input
                     type="text"
@@ -281,30 +332,66 @@ export function QuoteExportPanel({
                         productNameZh: e.target.value,
                       })
                     }
-                    placeholder="VD: 食品级PP保鲜盒（定制LOGO）"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
+                    placeholder="VD: 弹力色丁面料 / 亚麻面料 / 平纹面料"
+                    className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                   />
                 </div>
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Quy cách / Thông số (规格)
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Quy cách sợi (gồm các loại sợi nào)
                 </label>
                 <input
                   type="text"
-                  value={customer.productSpec}
+                  value={customer.yarnSpec}
                   onChange={(e) =>
-                    onChangeCustomer({ ...customer, productSpec: e.target.value })
+                    onChangeCustomer({ ...customer, yarnSpec: e.target.value })
                   }
-                  placeholder="VD: 150x100x50mm, 500ml"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  placeholder="VD: 75D×100D (Sợi dọc Poly + Ngang Spandex)"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Đơn vị tính thành phẩm (ĐVT)
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Thành phần vải
+                </label>
+                <input
+                  type="text"
+                  value={customer.fabricComposition}
+                  onChange={(e) =>
+                    onChangeCustomer({
+                      ...customer,
+                      fabricComposition: e.target.value,
+                    })
+                  }
+                  placeholder="VD: 97% Polyester, 3% Spandex"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Trọng lượng vải (GSM)
+                </label>
+                <input
+                  type="text"
+                  value={customer.fabricWeight}
+                  onChange={(e) =>
+                    onChangeCustomer({
+                      ...customer,
+                      fabricWeight: e.target.value,
+                    })
+                  }
+                  placeholder="VD: 185 GSM"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
+                  Đơn vị tính (ĐVT)
                 </label>
                 <input
                   type="text"
@@ -312,13 +399,34 @@ export function QuoteExportPanel({
                   onChange={(e) =>
                     onChangeCustomer({ ...customer, productUnit: e.target.value })
                   }
-                  placeholder="Cái / Bộ / Hộp"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  placeholder="Mét / Yard / Kg"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="mb-1 flex items-center justify-between text-xs font-medium text-[#171614]">
+                  <span>Chi tiết hậu chỉnh lý (Giặt nhuộm)</span>
+                  <span className="rounded bg-[#EFECE4] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#14534B]">
+                    Chế độ: {simulation.finishingType === "swatch" ? "Swatch" : "Regular"} · {simulation.pricingTerm}
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={customer.finishingDetails}
+                  onChange={(e) =>
+                    onChangeCustomer({
+                      ...customer,
+                      finishingDetails: e.target.value,
+                    })
+                  }
+                  placeholder="VD: Giặt enzyme mềm vải, cầm màu, định hình nhiệt chống co rút"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
                   Tên công ty Khách hàng
                 </label>
                 <input
@@ -327,13 +435,13 @@ export function QuoteExportPanel({
                   onChange={(e) =>
                     onChangeCustomer({ ...customer, companyName: e.target.value })
                   }
-                  placeholder="Công ty TNHH Thương mại ABC"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  placeholder="Công ty TNHH May Mặc ABC"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
                   Người liên hệ (Attn)
                 </label>
                 <input
@@ -346,12 +454,12 @@ export function QuoteExportPanel({
                     })
                   }
                   placeholder="Ms. Nguyễn Minh Anh"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-medium text-[#171614]">
                   Số báo giá
                 </label>
                 <input
@@ -360,27 +468,32 @@ export function QuoteExportPanel({
                   onChange={(e) =>
                     onChangeCustomer({ ...customer, quoteNo: e.target.value })
                   }
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-lg border border-[#DDD8CE] px-3 py-2 font-mono text-sm text-[#171614] focus:border-[#14534B] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Ngày báo giá
+                  <label className="mb-1 block text-xs font-medium text-[#171614]">
+                    Ngày tính giá
                   </label>
                   <input
                     type="date"
                     value={customer.quoteDate}
-                    onChange={(e) =>
-                      onChangeCustomer({ ...customer, quoteDate: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      onChangeCustomer({
+                        ...customer,
+                        quoteDate: nextDate,
+                        validUntil: addDaysToDateISO(nextDate, 15),
+                      });
+                    }}
+                    className="w-full rounded-lg border border-[#DDD8CE] px-2.5 py-2 text-xs text-[#171614] focus:border-[#14534B] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Hiệu lực đến
+                  <label className="mb-1 block text-xs font-medium text-[#171614]">
+                    Hiệu lực (15 ngày)
                   </label>
                   <input
                     type="date"
@@ -391,7 +504,7 @@ export function QuoteExportPanel({
                         validUntil: e.target.value,
                       })
                     }
-                    className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                    className="w-full rounded-lg border border-[#DDD8CE] px-2.5 py-2 text-xs text-[#171614] focus:border-[#14534B] focus:outline-none"
                   />
                 </div>
               </div>
@@ -601,37 +714,37 @@ export function QuoteExportPanel({
               )}
             </div>
 
-            {/* 3 Export Buttons */}
+            {/* 3 Export Buttons (Excel primary for textile quotation) */}
             <div
               id="export-actions-box"
               className="scroll-mt-24 space-y-2.5 rounded-xl border border-[#DDD8CE] bg-[#F6F4EF] p-4"
             >
               <p className="text-xs font-semibold text-[#171614]">
-                Xuất tài liệu (xử lý trực tiếp trên trình duyệt)
+                Xuất file Báo giá &amp; Chiết tính (100% trên trình duyệt)
               </p>
 
               <button
                 type="button"
-                disabled={exportingWord}
-                onClick={handleExportWord}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#14534B] px-4 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3F39] disabled:opacity-60"
+                onClick={handleExportExcel}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#14534B] px-4 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3F39]"
               >
-                <FileText aria-hidden="true" className="h-4 w-4" />
-                {exportingWord
-                  ? "Đang tạo file Word..."
-                  : storedTemplate
-                  ? "Xuất Word (.docx) theo mẫu Công ty"
-                  : "Xuất Word (.docx)"}
+                <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
+                Xuất Excel Báo giá Vải &amp; Chiết tính (.xlsx)
               </button>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={handleExportExcel}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#171614] bg-[#171614] px-3.5 py-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#2E2C28]"
+                  disabled={exportingWord}
+                  onClick={handleExportWord}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#171614] bg-[#171614] px-3.5 py-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#2E2C28] disabled:opacity-60"
                 >
-                  <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
-                  Xuất Excel (.xlsx)
+                  <FileText aria-hidden="true" className="h-4 w-4" />
+                  {exportingWord
+                    ? "Đang tạo Word..."
+                    : storedTemplate
+                    ? "Xuất Word (Mẫu CTY)"
+                    : "Xuất Word (.docx)"}
                 </button>
 
                 <button
@@ -673,26 +786,26 @@ export function QuoteExportPanel({
         <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
             <h3 className="text-lg font-bold tracking-tight text-slate-900">
-              {sanitizedQuote.senderCompany || "SMARTQUOTE ENTERPRISE"}
+              {sanitizedQuote.senderCompany || "SMARTQUOTE TEXTILE"}
             </h3>
             <p className="text-xs text-slate-500">
               {sanitizedQuote.senderContact}
             </p>
           </div>
           <div className="text-right">
-            <span className="inline-block rounded-md bg-blue-50 px-2.5 py-1 font-mono text-xs font-semibold text-blue-800 print:border print:border-slate-300 print:bg-transparent">
-              {sanitizedQuote.quoteNo || "BG-001"}
+            <span className="inline-block rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 print:border print:border-slate-300 print:bg-transparent">
+              {sanitizedQuote.quoteNo || "BG-001"} · {sanitizedQuote.pricingTerm}
             </span>
             <p className="mt-1 text-xs text-slate-500">
-              {isBilingual ? "Ngày / 日期:" : "Ngày:"}{" "}
+              {isBilingual ? "Ngày tính giá / 报价日期:" : "Ngày tính giá:"}{" "}
               {formatDateVN(sanitizedQuote.quoteDate)}
             </p>
           </div>
         </div>
 
         <div className="my-5 text-center">
-          <h4 className="text-xl font-bold tracking-wide text-blue-900">
-            {isBilingual ? "BẢNG BÁO GIÁ / 报价单" : "BẢNG BÁO GIÁ"}
+          <h4 className="text-xl font-bold tracking-wide text-slate-900">
+            {isBilingual ? "BẢNG BÁO GIÁ VẢI / 面料报价单" : "BẢNG BÁO GIÁ VẢI"}
           </h4>
         </div>
 
@@ -707,7 +820,7 @@ export function QuoteExportPanel({
           </p>
           <p>
             <strong className="text-slate-700">
-              {isBilingual ? "Hiệu lực đến / 有效期:" : "Hiệu lực đến:"}
+              {isBilingual ? "Hiệu lực (15 ngày) / 有效期:" : "Hiệu lực (15 ngày):"}
             </strong>{" "}
             <span className="text-slate-900">
               {formatDateVN(sanitizedQuote.validUntil)}
@@ -723,12 +836,16 @@ export function QuoteExportPanel({
           </p>
           <p>
             <strong className="text-slate-700">
-              {isBilingual ? "Tiền tệ / 币种:" : "Đơn vị tiền tệ:"}
+              {isBilingual ? "Điều kiện & Tiền tệ:" : "Điều kiện giá & Tiền tệ:"}
             </strong>{" "}
+            <span className="font-mono font-semibold text-slate-900">
+              {sanitizedQuote.pricingTerm}
+            </span>{" "}
+            ·{" "}
             <span
               className={`inline-block rounded px-1.5 py-0.5 font-mono font-bold transition-colors duration-300 print:bg-transparent print:p-0 print:text-slate-900 ${
                 currencyHighlighted
-                  ? "bg-[#0369A1] text-white"
+                  ? "bg-[#14534B] text-white"
                   : "text-slate-900"
               }`}
             >
@@ -741,29 +858,27 @@ export function QuoteExportPanel({
           <table className="w-full border-collapse border border-slate-300 text-xs">
             <thead>
               <tr className="bg-slate-900 text-white print:bg-slate-800">
-                <th className="w-12 border border-slate-300 px-2.5 py-2 text-center">
-                  {isBilingual ? "STT / 序号" : "STT"}
+                <th className="w-10 border border-slate-300 px-2 py-2 text-center">
+                  {isBilingual ? "STT" : "STT"}
                 </th>
-                <th className="border border-slate-300 px-2.5 py-2 text-left">
-                  {isBilingual ? "Tên sản phẩm / 品名" : "Tên sản phẩm"}
+                <th className="w-28 border border-slate-300 px-2 py-2 text-left">
+                  {isBilingual ? "Mã SP / CTY" : "Mã SP / CTY"}
                 </th>
-                <th className="border border-slate-300 px-2.5 py-2 text-left">
-                  {isBilingual ? "Quy cách / 规格" : "Quy cách"}
+                <th className="border border-slate-300 px-2 py-2 text-left">
+                  {isBilingual ? "Tên vải & Quy cách sợi / 品名规格" : "Tên vải & Thông số kỹ thuật"}
                 </th>
-                <th className="w-16 border border-slate-300 px-2.5 py-2 text-center">
-                  {isBilingual ? "ĐVT / 单位" : "ĐVT"}
+                <th className="w-14 border border-slate-300 px-2 py-2 text-center">
+                  {isBilingual ? "ĐVT" : "ĐVT"}
                 </th>
-                <th className="w-24 border border-slate-300 px-2.5 py-2 text-right">
+                <th className="w-20 border border-slate-300 px-2 py-2 text-right">
                   {isBilingual ? "SL / 数量" : "Số lượng"}
                 </th>
-                <th className="w-32 border border-slate-300 px-2.5 py-2 text-right">
-                  {isBilingual
-                    ? `Đơn giá (${sanitizedQuote.currency}) / 单价`
-                    : `Đơn giá (${sanitizedQuote.currency})`}
+                <th className="w-28 border border-slate-300 px-2 py-2 text-right">
+                  {`Đơn giá ${sanitizedQuote.pricingTerm} (${sanitizedQuote.currency})`}
                 </th>
-                <th className="w-36 border border-slate-300 px-2.5 py-2 text-right">
+                <th className="w-32 border border-slate-300 px-2 py-2 text-right">
                   {isBilingual
-                    ? `Thành tiền (${sanitizedQuote.currency}) / 金额`
+                    ? `Thành tiền (${sanitizedQuote.currency})`
                     : `Thành tiền (${sanitizedQuote.currency})`}
                 </th>
               </tr>
@@ -771,25 +886,31 @@ export function QuoteExportPanel({
             <tbody>
               {sanitizedQuote.items.map((item) => (
                 <tr key={item.index}>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-center font-mono">
+                  <td className="border border-slate-300 px-2 py-2.5 text-center font-mono">
                     {item.index}
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 font-medium text-slate-900">
-                    {item.name}
+                  <td className="border border-slate-300 px-2 py-2.5 font-mono text-[11px] text-slate-800">
+                    <div className="font-semibold">{item.productCode}</div>
+                    <div className="text-slate-500">{item.companyCode}</div>
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-slate-700">
-                    {item.spec}
+                  <td className="border border-slate-300 px-2 py-2.5 text-slate-800">
+                    <div className="font-semibold text-slate-900">{item.name}</div>
+                    <div className="mt-1 space-y-0.5 text-[11px] text-slate-600">
+                      <div>Quy cách sợi: {item.yarnSpec}</div>
+                      <div>Thành phần: {item.fabricComposition} · Trọng lượng: {item.fabricWeight}</div>
+                      <div>Hậu chỉnh lý: {item.finishingLabel}</div>
+                    </div>
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-center">
+                  <td className="border border-slate-300 px-2 py-2.5 text-center">
                     {item.unit}
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-right font-mono tabular-nums">
+                  <td className="border border-slate-300 px-2 py-2.5 text-right font-mono tabular-nums">
                     {formatNumber(item.quantity, 0)}
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-right font-mono tabular-nums">
+                  <td className="border border-slate-300 px-2 py-2.5 text-right font-mono tabular-nums">
                     {formatMoneyPlain(item.unitPrice, sanitizedQuote.currency)}
                   </td>
-                  <td className="border border-slate-300 px-2.5 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                  <td className="border border-slate-300 px-2 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
                     {formatMoneyPlain(item.totalPrice, sanitizedQuote.currency)}
                   </td>
                 </tr>

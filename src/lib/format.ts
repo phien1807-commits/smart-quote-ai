@@ -67,6 +67,19 @@ export function addDaysISO(days: number): string {
   return `${y}-${m}-${day}`;
 }
 
+export function addDaysToDateISO(isoDate: string, days: number): string {
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return addDaysISO(days);
+  }
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function formatDateVN(isoDate: string): string {
   if (!isoDate) return "";
   const parts = isoDate.split("-");

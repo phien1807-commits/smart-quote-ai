@@ -68,26 +68,39 @@ export interface ExtractedCostDraft {
   wastage_percent: number;
 }
 
+export type PricingTerm = "EXW" | "FOB";
+
+export type FinishingType = "regular" | "swatch";
+
 export interface SimulationParams {
   moq: number;
   formula: ProfitFormula;
   targetProfitPercent: number;
   vatPercent: 0 | 8 | 10;
   discountPercent: number;
+  pricingTerm: PricingTerm;
+  finishingType: FinishingType;
+  swatchSurchargePercent: number;
 }
 
 export interface QuoteCustomerInfo {
   companyName: string;
   contactPerson: string;
   quoteNo: string;
-  quoteDate: string;
-  validUntil: string;
+  quoteDate: string; // Ngày tính giá
+  validUntil: string; // Hiệu lực 15 ngày
   paymentTerms: string;
   deliveryTerms: string;
-  productName: string;
+  productCode: string; // Mã sản phẩm
+  companyCode: string; // Mã công ty
+  productName: string; // Tên sản phẩm (Vải Satin, Linen, Plain...)
   productNameZh: string;
-  productSpec: string;
-  productUnit: string;
+  yarnSpec: string; // Quy cách sợi
+  fabricComposition: string; // Thành phần vải
+  fabricWeight: string; // Trọng lượng vải (GSM)
+  finishingDetails: string; // Mô tả hậu chỉnh lý (giặt nhuộm, cầm màu...)
+  productSpec: string; // Quy cách tổng hợp / Khổ vải
+  productUnit: string; // ĐVT (mét, yard, kg...)
   notes: string;
   senderCompany: string;
   senderContact: string;
@@ -103,9 +116,17 @@ export interface CategoryBreakdown {
 export interface CostingSummary {
   moq: number;
   currency: Currency;
+  pricingTerm: PricingTerm;
+  finishingType: FinishingType;
+  swatchSurchargeBatch: number;
+  swatchSurchargeUnit: number;
   breakdown: Record<CostCategory, CategoryBreakdown>;
   totalBatchCost: number;
   unitCost: number;
+  exwUnitCost: number;
+  fobUnitCost: number;
+  exwUnitSellPrice: number;
+  fobUnitSellPrice: number;
   baseUnitSellPrice: number;
   discountUnitAmount: number;
   netUnitSellPrice: number;
@@ -119,27 +140,40 @@ export interface CostingSummary {
 }
 
 /**
- * Strictly customer-facing line item for Word/PDF quotation output.
- * Never contains internal cost, wastage, warehousing, or profit margin fields.
+ * Strictly customer-facing line item for Word/Excel/PDF quotation output.
+ * Never contains internal cost, wastage, depreciation, or profit margin fields.
  */
 export interface CustomerQuoteLineItem {
   index: number;
+  productCode: string;
+  companyCode: string;
   name: string;
+  yarnSpec: string;
+  fabricComposition: string;
+  fabricWeight: string;
+  finishingLabel: string;
+  pricingTerm: PricingTerm;
   spec: string;
   unit: string;
   quantity: number;
+  exwUnitPrice: number;
+  fobUnitPrice: number;
   unitPrice: number;
   totalPrice: number;
+  quoteDate: string;
+  validUntil: string;
   note: string;
 }
 
 /**
- * Sanitized payload passed to Word (.docx) generator.
+ * Sanitized payload passed to Word (.docx) & Excel Sheet 2 generators.
  * Guarantees internal costing data is completely isolated from customer deliverables.
  */
 export interface SanitizedQuotePayload {
   language: QuoteLanguage;
   currency: Currency;
+  pricingTerm: PricingTerm;
+  finishingType: FinishingType;
   customerName: string;
   contactPerson: string;
   quoteNo: string;

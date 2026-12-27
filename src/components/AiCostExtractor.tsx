@@ -29,18 +29,20 @@ interface AiCostExtractorProps {
   onImportToCosting: (items: CostItem[]) => void;
 }
 
-const SAMPLE_ZALO_TEXT = `Báo giá nhanh từ xưởng Thâm Quyến (WeChat):
-1. Vỏ nhôm CNC 6061 (định mức 0.45 kg/sp): 28 CNY/kg, hao hụt 5%
-2. Mạch LED SMD 2835: 1.35 USD/cái (1 cái/sp)
-3. Gia công Anode hóa bề mặt + khắc laser logo: 12,500 VND/cái
-4. Vận chuyển Quảng Châu - HCM (nguyên lô): 3,200 CNY/chuyến
-5. Lưu kho & đóng thùng carton 5 lớp (7 ngày): 180,000 VND/ngày`;
+const SAMPLE_ZALO_TEXT = `Báo giá đầu vào vải Linen / Satin từ xưởng dệt nhuộm:
+1. Sợi dọc Polyester 75D (định mức 0.12 kg/m): 52,000 VND/kg, hao hụt 3%
+2. Sợi ngang Spandex 40D + Poly 100D (0.08 kg/m): 22.5 CNY/kg, hao hụt 4%
+3. Giá dệt vải Satin: 8,500 VND/mét
+4. Giá nhuộm + hóa chất nhuộm + phụ liệu cầm màu, giữ màu: 9,200 VND/mét
+5. Hậu chỉnh lý giặt mềm & định hình nhiệt: 3,500 VND/mét
+6. Khấu hao máy dệt/máy nhuộm (5 ngày): 650,000 VND/ngày
+7. Vận chuyển & thủ tục ra cảng FOB (nguyên lô): 3,800,000 VND/chuyến`;
 
 const CATEGORY_OPTIONS: { value: CostCategory; label: string }[] = [
-  { value: "raw_material", label: "Nguyên vật liệu thô" },
-  { value: "processing", label: "Gia công & Thành phẩm" },
-  { value: "shipping", label: "Vận chuyển & Logistics" },
-  { value: "warehousing", label: "Lưu kho & Chi phí khác" },
+  { value: "raw_material", label: "Giá sợi (Nguyên liệu)" },
+  { value: "processing", label: "Dệt, Nhuộm & Hóa chất / Phụ liệu" },
+  { value: "shipping", label: "Vận chuyển & Logistics (FOB)" },
+  { value: "warehousing", label: "Khấu hao máy móc & Lưu kho" },
 ];
 
 export function AiCostExtractor({

@@ -52,32 +52,32 @@ interface CategoryMeta {
 const CATEGORIES: CategoryMeta[] = [
   {
     key: "raw_material",
-    title: "Nguyên vật liệu thô",
-    subtitle: "Định mức × Đơn giá × (1 + % Hao hụt)",
+    title: "Giá sợi (Nguyên liệu)",
+    subtitle: "Sợi dọc, sợi ngang • Định mức × Đơn giá × (1 + % Hao hụt)",
     barColor: "bg-[#171614]",
     badgeBg: "bg-[#EFECE4] text-[#171614] border-[#DDD8CE]",
     icon: <Boxes aria-hidden="true" className="h-4 w-4 text-[#171614]" />,
   },
   {
     key: "processing",
-    title: "Gia công & Thành phẩm",
-    subtitle: "Nhân công, gia công khuôn, in ấn, lắp ráp trên 1 sản phẩm",
+    title: "Dệt, Nhuộm & Hóa chất / Phụ liệu",
+    subtitle: "Giá dệt, giá nhuộm, hóa chất nhuộm, phụ liệu giữ màu / cầm màu, hậu chỉnh lý",
     barColor: "bg-[#14534B]",
     badgeBg: "bg-[#14534B]/10 text-[#14534B] border-[#14534B]/20",
     icon: <Factory aria-hidden="true" className="h-4 w-4 text-[#14534B]" />,
   },
   {
     key: "shipping",
-    title: "Vận chuyển & Logistics",
-    subtitle: "Tính theo từng sản phẩm hoặc chia đều cả lô theo MOQ",
+    title: "Vận chuyển & Logistics (FOB)",
+    subtitle: "Tính vào giá FOB (tự động loại trừ khi chọn báo giá EXW tại xưởng)",
     barColor: "bg-[#9A6B38]",
     badgeBg: "bg-[#9A6B38]/10 text-[#7C5328] border-[#9A6B38]/25",
     icon: <Truck aria-hidden="true" className="h-4 w-4 text-[#9A6B38]" />,
   },
   {
     key: "warehousing",
-    title: "Lưu kho & Quản lý chung",
-    subtitle: "Phí lưu kho × ngày/tháng hoặc % chi phí cố định",
+    title: "Khấu hao máy móc & Lưu kho",
+    subtitle: "Chi phí khấu hao máy dệt/nhuộm, lưu kho, đóng gói hoặc % chi phí cố định",
     barColor: "bg-[#8C857B]",
     badgeBg: "bg-[#EFECE4] text-[#5C5852] border-[#DDD8CE]",
     icon: <Warehouse aria-hidden="true" className="h-4 w-4 text-[#5C5852]" />,
@@ -703,6 +703,113 @@ export function CostingWorkspace({
             )}
 
             <div className="space-y-4">
+              {/* Pricing Term: EXW vs FOB */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <span className="font-medium text-[#171614]">
+                    Điều kiện giá (Incoterms)
+                  </span>
+                  <span className="font-mono text-[11px] text-[#5C5852]">
+                    EXW {formatMoney(summary.exwUnitSellPrice, quoteCurrency)} · FOB{" "}
+                    {formatMoney(summary.fobUnitSellPrice, quoteCurrency)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#EFECE4] p-1">
+                  {(
+                    [
+                      { value: "EXW", label: "EXW", sub: "Giá tại xưởng" },
+                      { value: "FOB", label: "FOB", sub: "Gồm vận chuyển" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onChangeSimulation({
+                          ...simulation,
+                          pricingTerm: opt.value,
+                        })
+                      }
+                      className={`rounded-md px-2.5 py-1.5 text-left transition ${
+                        simulation.pricingTerm === opt.value
+                          ? "bg-white text-[#14534B] shadow-xs"
+                          : "text-[#5C5852] hover:text-[#171614]"
+                      }`}
+                    >
+                      <div className="font-mono text-xs font-semibold">
+                        {opt.label}
+                      </div>
+                      <div className="text-[10px] opacity-80">{opt.sub}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Finishing Type: Regular vs Swatch */}
+              <div>
+                <span className="mb-1.5 block text-xs font-medium text-[#171614]">
+                  Hậu chỉnh lý (Giặt nhuộm)
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#EFECE4] p-1">
+                  {(
+                    [
+                      { value: "regular", label: "Regular", sub: "Đại trà (tiêu chuẩn)" },
+                      { value: "swatch", label: "Swatch", sub: "Mẫu nhỏ (giá cao hơn)" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        onChangeSimulation({
+                          ...simulation,
+                          finishingType: opt.value,
+                        })
+                      }
+                      className={`rounded-md px-2.5 py-1.5 text-left transition ${
+                        simulation.finishingType === opt.value
+                          ? "bg-white text-[#14534B] shadow-xs"
+                          : "text-[#5C5852] hover:text-[#171614]"
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div className="text-[10px] opacity-80">{opt.sub}</div>
+                    </button>
+                  ))}
+                </div>
+                {simulation.finishingType === "swatch" && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[#14534B]/25 bg-[#14534B]/5 px-3 py-2 text-xs">
+                    <label
+                      htmlFor="sim-swatch-surcharge"
+                      className="font-medium text-[#14534B]"
+                    >
+                      Phụ phí Swatch trên Dệt/Nhuộm (%)
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        id="sim-swatch-surcharge"
+                        type="number"
+                        min={0}
+                        max={200}
+                        step={1}
+                        value={simulation.swatchSurchargePercent}
+                        onChange={(e) =>
+                          onChangeSimulation({
+                            ...simulation,
+                            swatchSurchargePercent: Math.max(
+                              0,
+                              Number(e.target.value) || 0
+                            ),
+                          })
+                        }
+                        className="w-16 rounded border border-[#14534B]/30 bg-white px-2 py-0.5 text-right font-mono text-xs font-semibold text-[#171614] focus:border-[#14534B] focus:outline-none"
+                      />
+                      <span className="font-mono text-xs text-[#5C5852]">%</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* MOQ */}
               <div>
                 <label

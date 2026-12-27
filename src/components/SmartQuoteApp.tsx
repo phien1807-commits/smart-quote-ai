@@ -47,52 +47,72 @@ import { StickySummaryBar } from "./StickySummaryBar";
 const INITIAL_COST_ITEMS: CostItem[] = [
   {
     id: "init_1",
-    name: "Hạt nhựa PP nguyên sinh",
+    name: "Sợi dọc Polyester 75D/72F",
     category: "raw_material",
     unit: "kg",
-    quantity: 0.35,
-    unit_price: 34500,
+    quantity: 0.12,
+    unit_price: 52000,
     currency: "VND",
     wastage_percent: 3,
   },
   {
     id: "init_2",
-    name: "Gioăng silicone chống tràn (nhập khẩu)",
+    name: "Sợi ngang Spandex 40D + Poly 100D",
     category: "raw_material",
-    unit: "cái",
-    quantity: 1,
-    unit_price: 1.4,
+    unit: "kg",
+    quantity: 0.08,
+    unit_price: 22.5,
     currency: "CNY",
-    wastage_percent: 2,
+    wastage_percent: 4,
   },
   {
     id: "init_3",
-    name: "Gia công ép khuôn & in logo 2 màu",
+    name: "Chi phí dệt vải Satin (máy dệt thoi)",
     category: "processing",
-    unit: "cái",
+    unit: "mét",
     quantity: 1,
-    unit_price: 6800,
+    unit_price: 8500,
     currency: "VND",
     wastage_percent: 0,
   },
   {
     id: "init_4",
-    name: "Vận chuyển giao hàng toàn lô (Xe tải 2.5T)",
+    name: "Nhuộm + Hóa chất nhuộm & Phụ liệu cầm màu / giữ màu",
+    category: "processing",
+    unit: "mét",
+    quantity: 1,
+    unit_price: 9200,
+    currency: "VND",
+    wastage_percent: 0,
+  },
+  {
+    id: "init_5",
+    name: "Hậu chỉnh lý giặt mềm & định hình nhiệt",
+    category: "processing",
+    unit: "mét",
+    quantity: 1,
+    unit_price: 3500,
+    currency: "VND",
+    wastage_percent: 0,
+  },
+  {
+    id: "init_6",
+    name: "Vận chuyển & thủ tục ra cảng (FOB)",
     category: "shipping",
     unit: "chuyến",
     quantity: 1,
-    unit_price: 2500000,
+    unit_price: 3800000,
     currency: "VND",
     wastage_percent: 0,
     shipping_mode: "per_batch",
   },
   {
-    id: "init_5",
-    name: "Lưu kho & đóng gói thùng carton",
+    id: "init_7",
+    name: "Khấu hao máy dệt / máy nhuộm & bảo trì",
     category: "warehousing",
     unit: "ngày",
     quantity: 5,
-    unit_price: 180000,
+    unit_price: 650000,
     currency: "VND",
     wastage_percent: 0,
     warehousing_mode: "duration",
@@ -102,26 +122,35 @@ const INITIAL_COST_ITEMS: CostItem[] = [
 const INITIAL_SIMULATION: SimulationParams = {
   moq: 1000,
   formula: "margin",
-  targetProfitPercent: 25,
+  targetProfitPercent: 22,
   vatPercent: 8,
   discountPercent: 0,
+  pricingTerm: "FOB",
+  finishingType: "regular",
+  swatchSurchargePercent: 25,
 };
 
 function createDefaultCustomer(): QuoteCustomerInfo {
   return {
-    companyName: "Công ty TNHH Thương mại & Phân phối Minh Khang",
+    companyName: "Công ty TNHH May Mặc Xuất Khẩu An Thịnh",
     contactPerson: "Ms. Trần Thảo Vy",
     quoteNo: `SQ-${new Date().getFullYear()}-001`,
     quoteDate: getTodayISO(),
     validUntil: addDaysISO(15),
     paymentTerms: "Đặt cọc 30% khi xác nhận đơn hàng, 70% trước khi giao hàng.",
-    deliveryTerms: "Giao hàng tại kho khách hàng trong vòng 10-12 ngày làm việc.",
-    productName: "Hộp thực phẩm nhựa PP cao cấp có gioăng silicone",
-    productNameZh: "食品级PP密封保鲜盒（含硅胶圈）",
-    productSpec: "Dung tích 750ml, 165x115x60mm, in logo 2 màu",
-    productUnit: "Cái",
-    notes: "Đơn giá áp dụng cho số lượng tối thiểu (MOQ) nêu trên.",
-    senderCompany: "CÔNG TY TNHH GIẢI PHÁP SẢN XUẤT SMARTQUOTE",
+    deliveryTerms: "FOB Cảng Cát Lái / EXW tại xưởng trong vòng 12–15 ngày.",
+    productCode: "SAT-75100-01",
+    companyCode: "CMP-VN08",
+    productName: "Vải Satin",
+    productNameZh: "弹力色丁面料",
+    yarnSpec: "75D×100D (Sợi dọc Poly 75D + Sợi ngang Poly/Spandex)",
+    fabricComposition: "97% Polyester, 3% Spandex",
+    fabricWeight: "185 GSM",
+    finishingDetails: "Giặt mềm, cầm màu, định hình nhiệt chống co rút",
+    productSpec: "Khổ 150cm",
+    productUnit: "Mét",
+    notes: "Giá có hiệu lực trong vòng 15 ngày kể từ ngày tính giá.",
+    senderCompany: "CÔNG TY TNHH DỆT NHUỘM SMARTQUOTE",
     senderContact: "Hotline: 0900 123 456 | Email: sales@smartquote.vn",
   };
 }
@@ -390,8 +419,8 @@ export function SmartQuoteApp() {
 
   const handleLoadQuote = (rec: SavedQuoteRecord) => {
     setItems(rec.items);
-    setSimulation(rec.simulation);
-    setCustomer(rec.customer);
+    setSimulation({ ...INITIAL_SIMULATION, ...rec.simulation });
+    setCustomer({ ...createDefaultCustomer(), ...rec.customer });
     const nextSettings = {
       ...settings,
       quoteCurrency: rec.quoteCurrency,
@@ -405,8 +434,9 @@ export function SmartQuoteApp() {
   const handleCloneQuote = (rec: SavedQuoteRecord) => {
     const suffix = String(history.length + 1).padStart(3, "0");
     setItems(rec.items.map((i) => ({ ...i, id: createId("cost") })));
-    setSimulation({ ...rec.simulation });
+    setSimulation({ ...INITIAL_SIMULATION, ...rec.simulation });
     setCustomer({
+      ...createDefaultCustomer(),
       ...rec.customer,
       companyName: `${rec.customer.companyName} (Bản sao)`,
       quoteNo: `SQ-${new Date().getFullYear()}-${suffix}`,
