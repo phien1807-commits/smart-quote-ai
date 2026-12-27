@@ -52,35 +52,35 @@ interface CategoryMeta {
 const CATEGORIES: CategoryMeta[] = [
   {
     key: "raw_material",
-    title: "1. Nguyên vật liệu thô",
-    subtitle: "Thành tiền = Định mức × Đơn giá × (1 + % Hao hụt)",
-    barColor: "bg-blue-600",
-    badgeBg: "bg-blue-50 text-blue-700 border-blue-200",
-    icon: <Boxes className="h-4 w-4 text-blue-600" />,
+    title: "Nguyên vật liệu thô",
+    subtitle: "Định mức × Đơn giá × (1 + % Hao hụt)",
+    barColor: "bg-[#171614]",
+    badgeBg: "bg-[#EFECE4] text-[#171614] border-[#DDD8CE]",
+    icon: <Boxes aria-hidden="true" className="h-4 w-4 text-[#171614]" />,
   },
   {
     key: "processing",
-    title: "2. Gia công & Thành phẩm",
-    subtitle: "Chi phí nhân công, gia công khuôn, in ấn, lắp ráp trên 1 sản phẩm",
-    barColor: "bg-indigo-600",
-    badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
-    icon: <Factory className="h-4 w-4 text-indigo-600" />,
+    title: "Gia công & Thành phẩm",
+    subtitle: "Nhân công, gia công khuôn, in ấn, lắp ráp trên 1 sản phẩm",
+    barColor: "bg-[#14534B]",
+    badgeBg: "bg-[#14534B]/10 text-[#14534B] border-[#14534B]/20",
+    icon: <Factory aria-hidden="true" className="h-4 w-4 text-[#14534B]" />,
   },
   {
     key: "shipping",
-    title: "3. Chi phí Vận chuyển & Logistics",
-    subtitle: "Chuyển đổi linh hoạt giữa tính theo từng SP hoặc chia đều cả lô theo MOQ",
-    barColor: "bg-amber-500",
-    badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
-    icon: <Truck className="h-4 w-4 text-amber-600" />,
+    title: "Vận chuyển & Logistics",
+    subtitle: "Tính theo từng sản phẩm hoặc chia đều cả lô theo MOQ",
+    barColor: "bg-[#9A6B38]",
+    badgeBg: "bg-[#9A6B38]/10 text-[#7C5328] border-[#9A6B38]/25",
+    icon: <Truck aria-hidden="true" className="h-4 w-4 text-[#9A6B38]" />,
   },
   {
     key: "warehousing",
-    title: "4. Chi phí Lưu kho & Quản lý chung",
-    subtitle: "Tính theo Phí lưu kho × ngày/tháng hoặc % chi phí cố định",
-    barColor: "bg-emerald-600",
-    badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    icon: <Warehouse className="h-4 w-4 text-emerald-600" />,
+    title: "Lưu kho & Quản lý chung",
+    subtitle: "Phí lưu kho × ngày/tháng hoặc % chi phí cố định",
+    barColor: "bg-[#8C857B]",
+    badgeBg: "bg-[#EFECE4] text-[#5C5852] border-[#DDD8CE]",
+    icon: <Warehouse aria-hidden="true" className="h-4 w-4 text-[#5C5852]" />,
   },
 ];
 
@@ -187,89 +187,84 @@ export function CostingWorkspace({
   return (
     <section
       aria-labelledby="costing-engine-heading"
-      className="space-y-5"
+      className="space-y-6"
     >
-      {/* Top KPI Cards + Cost Breakdown Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold text-white">
-              2
-            </span>
-            <h2
-              id="costing-engine-heading"
-              className="text-base font-semibold text-slate-900"
-            >
-              Bảng tính Giá thành & Mô phỏng Lợi nhuận (Costing Engine)
-            </h2>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-            Mẹo: Nhấn <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[11px]">Tab</kbd> hoặc <kbd className="rounded border border-slate-300 bg-white px-1 font-mono text-[11px]">Enter</kbd> để nhảy ô nhanh như Excel
+      {/* Top Ledger Figures Strip + Cost Share Bar */}
+      <div className="overflow-hidden rounded-xl border border-[#DDD8CE] bg-white">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#DDD8CE] px-5 py-3.5">
+          <h1
+            id="costing-engine-heading"
+            className="ts-title text-lg text-[#171614]"
+          >
+            Bảng chiết tính giá thành
+          </h1>
+          <span className="text-xs text-[#5C5852]">
+            Nhấn{" "}
+            <kbd className="rounded border border-[#DDD8CE] bg-[#F6F4EF] px-1.5 py-0.5 font-mono text-[11px] text-[#171614]">
+              Tab
+            </kbd>{" "}
+            hoặc{" "}
+            <kbd className="rounded border border-[#DDD8CE] bg-[#F6F4EF] px-1.5 py-0.5 font-mono text-[11px] text-[#171614]">
+              Enter
+            </kbd>{" "}
+            để di chuyển giữa các ô
           </span>
         </div>
 
-        {/* KPI Cards — Swiss Enterprise Contrast Hierarchy */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-200 hover:border-slate-300">
-            <p className="text-xs font-medium text-[#475569]">
-              Tổng giá vốn cả lô (Landed Cost)
-            </p>
-            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
+        {/* Hairline-Divided Architectural Ledger Figures */}
+        <div className="grid grid-cols-1 divide-y divide-[#DDD8CE] sm:grid-cols-2 sm:divide-y-0 sm:divide-x xl:grid-cols-5">
+          <div className="px-5 py-4">
+            <p className="text-xs text-[#5C5852]">Tổng giá vốn cả lô</p>
+            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#171614]">
               {formatMoney(summary.totalBatchCost, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-[#475569]">
-              MOQ: {summary.moq.toLocaleString("vi-VN")} sp
+            <p className="mt-0.5 text-[11px] text-[#5C5852]">
+              MOQ {summary.moq.toLocaleString("vi-VN")} sp
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-200 hover:border-slate-300">
-            <p className="text-xs font-medium text-[#475569]">
-              Giá vốn / 1 sản phẩm (Unit Cost)
-            </p>
-            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
+          <div className="px-5 py-4">
+            <p className="text-xs text-[#5C5852]">Giá vốn / 1 sản phẩm</p>
+            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#171614]">
               {formatMoney(summary.unitCost, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-[#475569]">
-              Đã quy đổi về {quoteCurrency}
+            <p className="mt-0.5 text-[11px] text-[#5C5852]">
+              Đơn vị {quoteCurrency}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#0369A1]/25 bg-[#0369A1]/5 p-3.5 transition-colors duration-200 hover:border-[#0369A1]/40">
-            <p className="text-xs font-semibold text-[#0369A1]">
-              Giá bán đề xuất / SP (Chưa VAT)
-            </p>
-            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-[#0F172A]">
+          <div className="px-5 py-4">
+            <p className="text-xs text-[#5C5852]">Giá bán đề xuất / sp</p>
+            <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#14534B]">
               {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-[#0369A1]">
-              Cả lô: {formatMoney(summary.subtotalBeforeVat, quoteCurrency)}
+            <p className="mt-0.5 text-[11px] text-[#5C5852]">
+              Chưa VAT • Lô {formatMoney(summary.subtotalBeforeVat, quoteCurrency)}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#0F172A] bg-[#0F172A] p-3.5 text-white shadow-xs">
-            <p className="text-xs font-medium text-slate-300">
-              Tổng bán (Đã gồm VAT {simulation.vatPercent}%)
+          <div className="bg-[#F6F4EF]/70 px-5 py-4">
+            <p className="text-xs text-[#5C5852]">
+              Tổng thanh toán (VAT {simulation.vatPercent}%)
             </p>
-            <p className="mt-1.5 text-right font-mono text-lg font-bold tabular-nums text-white">
+            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#171614]">
               {formatMoney(summary.grandTotal, quoteCurrency)}
             </p>
-            <p className="mt-0.5 text-right text-[11px] text-slate-300">
-              VAT: {formatMoney(summary.vatAmount, quoteCurrency)}
+            <p className="mt-0.5 text-[11px] text-[#5C5852]">
+              Thuế VAT {formatMoney(summary.vatAmount, quoteCurrency)}
             </p>
           </div>
 
           <div
-            className={`rounded-xl border p-3.5 transition-colors duration-200 ${
-              summary.netProfitUnit >= 0
-                ? "border-emerald-200 bg-emerald-50/70 hover:border-emerald-300"
-                : "border-rose-300 bg-rose-50 ring-1 ring-rose-200"
+            className={`px-5 py-4 transition-colors duration-200 ${
+              summary.netProfitUnit >= 0 ? "bg-[#F0FDF4]/50" : "bg-[#FEF2F2]"
             }`}
           >
             <p
-              className={`flex items-center gap-1 text-xs font-semibold ${
+              className={`flex items-center gap-1 text-xs font-medium ${
                 summary.netProfitUnit >= 0
-                  ? "text-emerald-800"
-                  : "text-rose-700"
+                  ? "text-[#15803D]"
+                  : "text-[#B91C1C]"
               }`}
             >
               {summary.netProfitUnit < 0 && (
@@ -280,36 +275,30 @@ export function CostingWorkspace({
                 : `Đang lỗ ${formatMoney(Math.abs(summary.netProfitUnit), quoteCurrency)}/sp`}
             </p>
             <p
-              className={`mt-1.5 text-right font-mono text-lg font-bold tabular-nums ${
+              className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
                 summary.netProfitUnit >= 0
-                  ? "text-emerald-700"
-                  : "text-rose-700"
+                  ? "text-[#15803D]"
+                  : "text-[#B91C1C]"
               }`}
             >
               {formatMoney(summary.netProfitBatch, quoteCurrency)}
             </p>
             <p
-              className={`mt-0.5 text-right text-[11px] font-medium ${
+              className={`mt-0.5 text-[11px] ${
                 summary.netProfitUnit >= 0
-                  ? "text-emerald-700"
-                  : "text-rose-700"
+                  ? "text-[#15803D]"
+                  : "text-[#B91C1C]"
               }`}
             >
-              Margin: {summary.actualMarginPercent.toFixed(1)}% | Markup:{" "}
+              Margin {summary.actualMarginPercent.toFixed(1)}% · Markup{" "}
               {summary.actualMarkupPercent.toFixed(1)}%
             </p>
           </div>
         </div>
 
-        {/* Cost Breakdown Horizontal Stacked Bar */}
-        <div className="mt-5">
-          <div className="mb-1.5 flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-700">
-              Cơ cấu tỷ trọng 4 nhóm chi phí (Cost Breakdown)
-            </span>
-            <span className="font-mono text-slate-500">100% Landed Cost</span>
-          </div>
-          <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-slate-100">
+        {/* Restrained 4-Tone Cost Share Bar */}
+        <div className="border-t border-[#DDD8CE] bg-[#F6F4EF]/50 px-5 py-3.5">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#EFECE4]">
             {CATEGORIES.map((cat) => {
               const pct = summary.breakdown[cat.key].percent;
               if (pct <= 0) return null;
@@ -323,23 +312,16 @@ export function CostingWorkspace({
               );
             })}
           </div>
-          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 text-xs">
             {CATEGORIES.map((cat) => {
               const b = summary.breakdown[cat.key];
               return (
-                <div
-                  key={cat.key}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-xs"
-                >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span
-                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${cat.barColor}`}
-                    />
-                    <span className="truncate text-slate-600">
-                      {cat.title.replace(/^\d\.\s*/, "")}
-                    </span>
-                  </div>
-                  <span className="ml-1 font-mono font-semibold tabular-nums text-slate-900">
+                <div key={cat.key} className="flex items-center gap-2">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${cat.barColor}`}
+                  />
+                  <span className="text-[#5C5852]">{cat.title}</span>
+                  <span className="font-mono font-semibold tabular-nums text-[#171614]">
                     {b.percent.toFixed(1)}%
                   </span>
                 </div>

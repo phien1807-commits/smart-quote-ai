@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, ArrowRight, FileOutput } from "lucide-react";
+import { AlertTriangle, FileOutput } from "lucide-react";
 import type { CostingSummary, Currency } from "@/types";
 import type { WizardStep } from "./GlacierHeader";
 import { formatMoney } from "@/lib/format";
@@ -28,58 +28,58 @@ export function StickySummaryBar({
       aria-label="Thanh tổng kết giá vốn và lợi nhuận"
       className={`fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-md transition-colors duration-200 print:hidden ${
         isLoss
-          ? "border-rose-300 bg-rose-50/95 shadow-[0_-6px_24px_rgba(220,38,38,0.12)]"
-          : "border-[#E2E8F0] bg-white/95 shadow-[0_-6px_24px_rgba(15,23,42,0.08)]"
+          ? "border-rose-300 bg-[#FEF2F2]/95"
+          : "border-[#DDD8CE] bg-[#FFFFFF]/95"
       }`}
     >
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
           <div>
-            <span className="block text-[11px] font-medium text-[#475569]">
+            <span className="block text-[11px] text-[#5C5852]">
               Giá vốn / sp
             </span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#0F172A]">
+            <span className="font-mono text-sm font-semibold tabular-nums text-[#171614]">
               {formatMoney(summary.unitCost, quoteCurrency)}
             </span>
           </div>
 
-          <div className="h-7 w-px bg-slate-200" aria-hidden="true" />
+          <div className="h-7 w-px bg-[#DDD8CE]" aria-hidden="true" />
 
           <div>
-            <span className="block text-[11px] font-medium text-[#475569]">
+            <span className="block text-[11px] text-[#5C5852]">
               Giá bán đề xuất
             </span>
-            <span className="font-mono text-sm font-bold tabular-nums text-[#0369A1]">
+            <span className="font-mono text-sm font-semibold tabular-nums text-[#14534B]">
               {formatMoney(summary.netUnitSellPrice, quoteCurrency)}
-              <span className="ml-1 font-sans text-[11px] font-normal text-[#475569]">
+              <span className="ml-1 font-sans text-[11px] font-normal text-[#5C5852]">
                 /sp
               </span>
             </span>
           </div>
 
-          <div className="h-7 w-px bg-slate-200" aria-hidden="true" />
+          <div className="h-7 w-px bg-[#DDD8CE]" aria-hidden="true" />
 
           {isLoss ? (
             <div
               role="alert"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-100/80 px-2.5 py-1 text-xs font-semibold text-[#B91C1C]"
             >
-              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
               <span className="font-mono tabular-nums">
                 Đang lỗ {formatMoney(lossPerUnit, quoteCurrency)}/sp
               </span>
-              <span className="hidden font-mono text-[11px] font-semibold sm:inline">
+              <span className="hidden font-mono text-[11px] sm:inline">
                 ({summary.actualMarginPercent.toFixed(1)}%)
               </span>
             </div>
           ) : (
             <div>
-              <span className="block text-[11px] font-medium text-[#475569]">
+              <span className="block text-[11px] text-[#5C5852]">
                 Biên lợi nhuận
               </span>
-              <span className="font-mono text-sm font-bold tabular-nums text-emerald-700">
+              <span className="font-mono text-sm font-semibold tabular-nums text-[#15803D]">
                 {summary.actualMarginPercent.toFixed(1)}%
-                <span className="ml-1.5 hidden text-xs font-medium text-emerald-600 sm:inline">
+                <span className="ml-1.5 hidden text-xs font-normal text-[#5C5852] sm:inline">
                   (+{formatMoney(summary.netProfitUnit, quoteCurrency)}/sp)
                 </span>
               </span>
@@ -90,15 +90,14 @@ export function StickySummaryBar({
         <button
           type="button"
           onClick={onGoToExport}
-          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium text-white transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 ${
             isLoss
-              ? "bg-rose-600 hover:bg-rose-700 focus-visible:outline-rose-600"
-              : "bg-[#0F172A] hover:bg-[#0369A1] focus-visible:outline-[#0369A1]"
+              ? "bg-[#B91C1C] hover:bg-red-800 focus-visible:outline-[#B91C1C]"
+              : "bg-[#14534B] hover:bg-[#0F3F39] focus-visible:outline-[#14534B]"
           }`}
         >
-          <FileOutput aria-hidden="true" className="h-4 w-4" />
-          <span>{activeStep === 3 ? "Đi tới nút Xuất file" : "Xuất Báo giá"}</span>
-          {activeStep !== 3 && <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />}
+          <FileOutput aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>{activeStep === 3 ? "Tới nút Xuất file" : "Xuất Báo giá"}</span>
         </button>
       </div>
     </div>

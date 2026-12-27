@@ -4,11 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Calculator,
   CheckCircle2,
-  FileOutput,
-  RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import { fetchLiveExchangeRates } from "@/lib/exchangeRateService";
 import type {
@@ -376,137 +372,24 @@ export function SmartQuoteApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24 text-[#020617] print:bg-white print:pb-0">
-      {/* Sticky Glacier Header (frosted-glass shrinking bar) */}
+    <div className="min-h-screen bg-[#F6F4EF] pb-24 text-[#171614] print:bg-white print:pb-0">
+      {/* Unified Ledger Top Navigation */}
       <GlacierHeader
         settings={settings}
         activeStep={activeStep}
+        updatingRates={updatingRates}
+        onRefreshRates={handleRefreshRates}
         onChangeStep={setActiveStep}
         onChangeCurrency={handleChangeCurrency}
         onToggleLanguage={handleToggleLanguage}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      {/* Main Content */}
-      <main id="top" className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6 print:max-w-none print:p-0">
-        {/* Swiss Enterprise Live Telemetry Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E8ECF1] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
-              USD/VND {settings.exchangeRates.USD.toLocaleString("vi-VN")} ₫
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-[#E8ECF1] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
-              CNY/VND {settings.exchangeRates.CNY.toLocaleString("vi-VN")} ₫
-            </span>
-            <button
-              type="button"
-              disabled={updatingRates}
-              onClick={handleRefreshRates}
-              title={
-                settings.ratesUpdatedAt
-                  ? `Cập nhật gần nhất: ${new Date(settings.ratesUpdatedAt).toLocaleString("vi-VN")} (${settings.ratesSource ?? "live"})`
-                  : "Bấm để tự động lấy tỷ giá USD & CNY hiện tại"
-              }
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#0369A1]/25 bg-[#0369A1]/5 px-2.5 py-1 text-[11px] font-semibold text-[#0369A1] transition-colors duration-200 hover:bg-[#0369A1]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] disabled:opacity-60"
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={`h-3 w-3 ${updatingRates ? "animate-spin" : ""}`}
-              />
-              {updatingRates ? "Đang cập nhật..." : "Cập nhật tỷ giá"}
-            </button>
-            {settings.ratesUpdatedAt && (
-              <span className="hidden text-[11px] text-[#475569] md:inline">
-                Cập nhật {new Date(settings.ratesUpdatedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[#475569]">
-              Báo giá:{" "}
-              <strong className="font-mono font-bold text-[#0F172A]">
-                {settings.quoteCurrency}
-              </strong>
-            </span>
-            <span aria-hidden="true" className="text-slate-300">|</span>
-            <span className="text-[#475569]">
-              Ngôn ngữ:{" "}
-              <strong className="font-semibold text-[#0F172A]">
-                {settings.language === "vi" ? "Tiếng Việt" : "Song ngữ Việt – Trung"}
-              </strong>
-            </span>
-          </div>
-        </div>
-
-        {/* 3-Step Clean Wizard Navigation */}
-        <nav
-          aria-label="Quy trình lập báo giá 3 bước"
-          className="grid grid-cols-1 gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-3 print:hidden"
-        >
-          {(
-            [
-              {
-                step: 1 as WizardStep,
-                title: "Bước 1: Nhập liệu & Kho giá",
-                desc: `AI bóc tách • ${masterCosts.length} giá mẫu • ${history.length} lịch sử`,
-                icon: <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0" />,
-              },
-              {
-                step: 2 as WizardStep,
-                title: "Bước 2: Tính giá & Lợi nhuận",
-                desc: `${items.length} hạng mục • MOQ ${simulation.moq.toLocaleString("vi-VN")}`,
-                icon: <Calculator aria-hidden="true" className="h-4 w-4 shrink-0" />,
-              },
-              {
-                step: 3 as WizardStep,
-                title: "Bước 3: Xem trước & Xuất file",
-                desc: `Word / Excel / PDF • ${settings.quoteCurrency}`,
-                icon: <FileOutput aria-hidden="true" className="h-4 w-4 shrink-0" />,
-              },
-            ]
-          ).map((tab) => {
-            const isActive = activeStep === tab.step;
-            return (
-              <button
-                key={tab.step}
-                type="button"
-                aria-current={isActive ? "step" : undefined}
-                onClick={() => setActiveStep(tab.step)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0369A1] ${
-                  isActive
-                    ? "bg-[#0F172A] text-white shadow-xs"
-                    : "bg-transparent text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
-                }`}
-              >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    isActive
-                      ? "bg-white/15 text-white"
-                      : "bg-[#E8ECF1] text-[#0F172A]"
-                  }`}
-                >
-                  {tab.icon}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-xs font-bold">
-                    {tab.title}
-                  </span>
-                  <span
-                    className={`block truncate text-[11px] ${
-                      isActive ? "text-slate-300" : "text-[#475569]"
-                    }`}
-                  >
-                    {tab.desc}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
+      {/* Main Content — Start directly inside the task */}
+      <main id="top" className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 print:max-w-none print:p-0">
         {/* STEP 1: AI Cost Extractor + Local Master Costing & History */}
         {activeStep === 1 && (
-          <div className="space-y-5 print:hidden">
+          <div className="space-y-6 print:hidden">
             <AiCostExtractor
               settings={settings}
               onOpenSettings={() => setSettingsOpen(true)}
@@ -515,7 +398,7 @@ export function SmartQuoteApp() {
                 setActiveStep(2);
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 showToast(
-                  `Đã đưa ${newItems.length} hạng mục vào bảng tính (Bước 2).`
+                  `Đã đưa ${newItems.length} hạng mục vào bảng tính.`
                 );
               }}
             />
@@ -538,14 +421,14 @@ export function SmartQuoteApp() {
               onImportBackup={handleImportBackup}
             />
 
-            <div className="flex justify-end">
+            <div className="flex justify-end border-t border-[#DDD8CE] pt-4">
               <button
                 type="button"
                 onClick={() => goToStep(2)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#075985]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#14534B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0F3F39]"
               >
-                Sang Bước 2: Tính giá &amp; Lợi nhuận
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                Tính giá &amp; Lợi nhuận
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -553,7 +436,7 @@ export function SmartQuoteApp() {
 
         {/* STEP 2: Costing Engine & Real-time Profit Simulator */}
         {activeStep === 2 && (
-          <div className="space-y-5 print:hidden">
+          <div className="space-y-6 print:hidden">
             <CostingWorkspace
               items={items}
               simulation={simulation}
@@ -566,22 +449,22 @@ export function SmartQuoteApp() {
               onSaveToMaster={handleSaveItemToMaster}
             />
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DDD8CE] pt-4">
               <button
                 type="button"
                 onClick={() => goToStep(1)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#DDD8CE] bg-white px-4 py-2 text-xs font-medium text-[#171614] transition-colors hover:bg-[#EFECE4]"
               >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                Quay lại Bước 1: Nhập liệu
+                <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+                Nhập liệu &amp; Kho giá
               </button>
               <button
                 type="button"
                 onClick={() => goToStep(3)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#075985]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#14534B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0F3F39]"
               >
-                Sang Bước 3: Xem trước &amp; Xuất báo giá
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                Xem trước &amp; Xuất báo giá
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
@@ -589,7 +472,7 @@ export function SmartQuoteApp() {
 
         {/* STEP 3: Company .docx Template, Live A4 Preview & Export */}
         {activeStep === 3 && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <QuoteExportPanel
               customer={customer}
               onChangeCustomer={setCustomer}
@@ -604,14 +487,14 @@ export function SmartQuoteApp() {
               currencyHighlighted={currencyHighlighted}
             />
 
-            <div className="flex justify-start print:hidden">
+            <div className="flex justify-start border-t border-[#DDD8CE] pt-4 print:hidden">
               <button
                 type="button"
                 onClick={() => goToStep(2)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#DDD8CE] bg-white px-4 py-2 text-xs font-medium text-[#171614] transition-colors hover:bg-[#EFECE4]"
               >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                Quay lại Bước 2: Chỉnh giá &amp; Lợi nhuận
+                <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+                Quay lại bảng tính giá
               </button>
             </div>
           </div>
@@ -629,12 +512,12 @@ export function SmartQuoteApp() {
         onGoToExport={handleStickyExportClick}
       />
 
-      {/* Floating toast notification (positioned above StickySummaryBar) */}
+      {/* Floating toast notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-5 bottom-20 z-50 inline-flex items-center gap-2 rounded-xl bg-[#0F172A] px-4 py-2.5 text-xs font-medium text-white shadow-lg print:hidden"
+          className="fixed right-5 bottom-20 z-50 inline-flex items-center gap-2 rounded-lg bg-[#171614] px-4 py-2.5 text-xs font-medium text-[#F6F4EF] shadow-lg print:hidden"
         >
           <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-emerald-400" />
           {toast}

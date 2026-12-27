@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Figtree, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800"],
+const figtree = Figtree({
+  variable: "--font-figtree",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -14,9 +14,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SmartQuote AI — Tính giá thành (Landed Cost) & Xuất Báo giá thông minh",
+  title: "SmartQuote AI — Tính giá thành & Lập báo giá",
   description:
-    "Ứng dụng web tĩnh hỗ trợ bóc tách chi phí bằng Gemini AI, tính giá thành sản phẩm (Landed Cost), mô phỏng lợi nhuận và xuất báo giá Word (.docx) đúng mẫu công ty, Excel (.xlsx) giữ công thức và PDF A4.",
+    "Ứng dụng web tĩnh hỗ trợ bóc tách chi phí bằng AI, tính giá thành sản phẩm (Landed Cost), mô phỏng lợi nhuận và xuất báo giá Word (.docx), Excel (.xlsx) và PDF A4.",
 };
 
 export default function RootLayout({
@@ -27,9 +27,9 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${figtree.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F8FAFC] font-sans text-[#020617] selection:bg-[#0369A1]/15 selection:text-[#0F172A]">
+      <body className="min-h-full bg-[#F6F4EF] font-sans text-[#171614] selection:bg-[#14534B]/15 selection:text-[#171614]">
         {children}
       </body>
     </html>

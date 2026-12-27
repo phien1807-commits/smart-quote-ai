@@ -604,31 +604,31 @@ export function QuoteExportPanel({
             {/* 3 Export Buttons */}
             <div
               id="export-actions-box"
-              className="scroll-mt-24 space-y-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+              className="scroll-mt-24 space-y-2.5 rounded-xl border border-[#DDD8CE] bg-[#F6F4EF] p-4"
             >
-              <p className="text-xs font-semibold text-[#0F172A]">
-                Xuất tài liệu (100% xử lý trên trình duyệt)
+              <p className="text-xs font-semibold text-[#171614]">
+                Xuất tài liệu (xử lý trực tiếp trên trình duyệt)
               </p>
 
               <button
                 type="button"
                 disabled={exportingWord}
                 onClick={handleExportWord}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-4 py-3 text-sm font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-[#075985] disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#14534B] px-4 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3F39] disabled:opacity-60"
               >
                 <FileText aria-hidden="true" className="h-4 w-4" />
                 {exportingWord
                   ? "Đang tạo file Word..."
                   : storedTemplate
                   ? "Xuất Word (.docx) theo mẫu Công ty"
-                  : "Xuất Word (.docx) (Mẫu mặc định)"}
+                  : "Xuất Word (.docx)"}
               </button>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={handleExportExcel}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-emerald-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-emerald-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#171614] bg-[#171614] px-3.5 py-2.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#2E2C28]"
                 >
                   <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
                   Xuất Excel (.xlsx)
@@ -637,7 +637,7 @@ export function QuoteExportPanel({
                 <button
                   type="button"
                   onClick={handlePrintPdf}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-xs transition-colors duration-200 hover:bg-slate-100"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#DDD8CE] bg-white px-3.5 py-2.5 text-xs font-medium text-[#171614] transition-colors duration-150 hover:bg-[#EFECE4]"
                 >
                   <Printer aria-hidden="true" className="h-4 w-4" />
                   In PDF (Khổ A4)
@@ -650,17 +650,17 @@ export function QuoteExportPanel({
 
       {/* Live A4 Quotation Preview (also serves as the @media print area) */}
       <div
-        className={`print-sheet mx-auto max-w-[210mm] rounded-2xl border bg-white p-8 shadow-sm transition-all duration-300 print:m-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none print:ring-0 ${
+        className={`print-sheet mx-auto max-w-[210mm] rounded-xl border bg-white p-8 transition-all duration-300 print:m-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none print:ring-0 ${
           currencyHighlighted
-            ? "border-[#0369A1] ring-4 ring-[#0369A1]/20"
-            : "border-[#E2E8F0]"
+            ? "border-[#14534B] ring-4 ring-[#14534B]/15"
+            : "border-[#DDD8CE]"
         }`}
       >
         {currencyHighlighted && (
           <div
             role="status"
             aria-live="polite"
-            className="mb-4 flex items-center justify-between rounded-lg border border-[#0369A1]/30 bg-[#0369A1]/10 px-3 py-2 text-xs font-semibold text-[#0369A1] print:hidden"
+            className="mb-4 flex items-center justify-between rounded-lg border border-[#14534B]/30 bg-[#14534B]/10 px-3 py-2 text-xs font-medium text-[#14534B] print:hidden"
           >
             <span>
               Đã đổi đơn vị báo giá sang{" "}

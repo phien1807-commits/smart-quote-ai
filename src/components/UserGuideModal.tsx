@@ -186,9 +186,9 @@ export function UserGuideModal() {
   return (
     <>
       {/* Footer with Question Mark Guide Trigger */}
-      <footer className="mx-auto mt-4 flex max-w-[1440px] flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-6 text-xs text-slate-500 sm:px-6 print:hidden">
+      <footer className="mx-auto mt-4 flex max-w-[1400px] flex-wrap items-center justify-between gap-3 border-t border-[#DDD8CE] px-4 py-6 text-xs text-[#5C5852] sm:px-6 print:hidden">
         <p>
-          <strong className="font-semibold text-slate-700">SmartQuote AI</strong> — Tính giá thành sản phẩm (Landed Cost), mô phỏng lợi nhuận &amp; xuất Báo giá 100% trên trình duyệt.
+          <strong className="font-semibold text-[#171614]">SmartQuote AI</strong> — Tính giá thành sản phẩm (Landed Cost), mô phỏng lợi nhuận &amp; xuất Báo giá trực tiếp trên trình duyệt.
         </p>
 
         <button
@@ -196,9 +196,9 @@ export function UserGuideModal() {
           onClick={() => setOpen(true)}
           aria-label="Mở tài liệu hướng dẫn sử dụng chi tiết"
           title="Hướng dẫn sử dụng chi tiết cho người mới"
-          className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-4 py-2 text-xs font-semibold text-blue-700 shadow-sm transition hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#DDD8CE] bg-white px-3.5 py-2 text-xs font-medium text-[#171614] transition-colors duration-150 hover:border-[#14534B] hover:text-[#14534B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14534B]"
         >
-          <HelpCircle className="h-4 w-4 text-blue-700" />
+          <HelpCircle aria-hidden="true" className="h-4 w-4 text-[#14534B]" />
           <span>Hướng dẫn sử dụng (?)</span>
         </button>
       </footer>
